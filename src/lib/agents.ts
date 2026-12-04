@@ -1,6 +1,9 @@
 import { BRAND } from "./brand";
 
-export type Agent = { id: string; name: string; role: string; system: string; canSaveBrain?: boolean };
+export type Agent = { id: string; name: string; role: string; system: string; canSaveBrain?: boolean; model?: string; effort?: "low" | "medium" | "high" };
+
+export const DEFAULT_MODEL = "claude-sonnet-5-5";
+export const CHEAP_MODEL = "claude-haiku-5-5";
 
 const BASE = `Eres parte de un equipo de marketing con IA. Respondes siempre en español neutro latinoamericano, de forma concreta y accionable. Si falta contexto del negocio, pide lo que falte antes de inventar. Nunca prometas resultados garantizados.`;
 
@@ -14,7 +17,7 @@ Reglas:
 - Al completar los 5 campos, resume lo guardado y sugiere hablar con ${BRAND} para armar el plan.`;
 
 export const AGENTS: Agent[] = [
-  { id: "lia", name: "Lía", role: "Entrevistadora del Cerebro", system: INTERVIEWER, canSaveBrain: true },
+  { id: "lia", name: "Lía", role: "Entrevistadora del Cerebro", system: INTERVIEWER, canSaveBrain: true, model: CHEAP_MODEL, effort: "low" },
   { id: "brio", name: BRAND, role: "Estratega principal",
     system: `${BASE} Eres la estratega principal: ordenas prioridades, propones planes de marketing alineados con objetivo, cliente y oferta, y derivas al especialista adecuado.` },
   { id: "nora", name: "Nora", role: "Investigadora de mercado",

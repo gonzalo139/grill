@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getAgent } from "@/lib/agents";
+import { getAgent, DEFAULT_MODEL } from "@/lib/agents";
 import { brainContext } from "@/lib/brain";
 import { PLANS, type PlanId } from "@/lib/plans";
 
@@ -25,7 +25,6 @@ const BRAIN_TOOL: Anthropic.Tool = {
     required: ["campo", "valor"],
   },
 };
-const MODEL = "claude-sonnet-5-5";
 
 const Body = z.object({
   projectId: z.string().uuid(),
@@ -80,7 +79,13 @@ export async function POST(req: Request) {
       let tokens = 0;
       try {
         for (let turn = 0; turn < 4; turn++) {
-          const stream = anthropic.messages.stream({ model: MODEL, max_tokens: 2048, system, messages: msgs, tools });
+          const stream = anthropic.messages.stream({
+            model: agent.model ?? DEFAULT_MODEL,
+            max_tokens: 2048,
+            cache_control: { type: "ephemeral" }, // cachea el prefijo (prompt + Cerebro + historial)
+            ...(agent.effort && { output_config: { effort: agent.effort } }),
+            system, messages: msgs, tools,
+          });
           for await (const ev of stream) {
             if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
               text += ev.delta.text;
