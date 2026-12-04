@@ -1,58 +1,52 @@
-"use client";
-import { use, useRef, useState } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { supabaseServer } from "@/lib/supabase/server";
 import { AGENTS } from "@/lib/agents";
+import { ProjectNav } from "@/components/project-nav";
+import { Chat, type Msg } from "./chat";
 
-type Msg = { role: "user" | "assistant"; content: string };
+export default async function ChatPage({ params, searchParams }: {
+  params: Promise<{ projectId: string }>;
+  searchParams: Promise<{ agent?: string; c?: string }>;
+}) {
+  const { projectId } = await params;
+  const { agent, c } = await searchParams;
+  const db = await supabaseServer();
 
-export default function Chat({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ agent?: string }> }) {
-  const { projectId } = use(params);
-  const { agent: initial } = use(searchParams);
-  const [agent, setAgent] = useState(AGENTS.some((a) => a.id === initial) ? initial! : "brio");
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-  const conv = useRef<string | undefined>(undefined);
+  const { data: project } = await db.from("projects").select("id, name").eq("id", projectId).maybeSingle();
+  if (!project) notFound();
 
-  async function send() {
-    if (!input.trim() || busy) return;
-    const message = input; setInput(""); setBusy(true);
-    setMsgs((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
-    const res = await fetch("/api/chat", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId, agent, message, conversationId: conv.current }),
-    });
-    if (!res.ok || !res.body) {
-      const err = await res.json().catch(() => ({ error: "Error" }));
-      setMsgs((m) => [...m.slice(0, -1), { role: "assistant", content: err.error }]);
-      return setBusy(false);
-    }
-    conv.current = res.headers.get("X-Conversation-Id") ?? conv.current;
-    const reader = res.body.getReader(); const dec = new TextDecoder();
-    for (;;) {
-      const { done, value } = await reader.read(); if (done) break;
-      const chunk = dec.decode(value, { stream: true });
-      setMsgs((m) => { const c = [...m]; c[c.length - 1] = { role: "assistant", content: c[c.length - 1].content + chunk }; return c; });
-    }
-    setBusy(false);
+  const { data: convs } = await db.from("conversations").select("id, agent, title")
+    .eq("project_id", projectId).order("created_at", { ascending: false }).limit(50);
+  const current = c ? convs?.find((x) => x.id === c) : undefined;
+
+  let initialMessages: Msg[] = [];
+  if (current) {
+    const { data } = await db.from("messages").select("role, content").eq("conversation_id", current.id).order("created_at");
+    initialMessages = (data ?? []) as Msg[];
   }
+  // Conversaciones viejas pueden tener un agente que ya no existe: se pasa a Brío
+  const known = (id?: string) => (id && AGENTS.some((a) => a.id === id) ? id : "brio");
+  const agentId = known(current?.agent ?? agent);
 
   return (
-    <main className="mx-auto flex h-screen max-w-3xl flex-col gap-3 p-4">
-      <select value={agent} onChange={(e) => { setAgent(e.target.value); conv.current = undefined; setMsgs([]); }}
-        className="rounded border p-2">
-        {AGENTS.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.role}</option>)}
-      </select>
-      <div className="flex-1 space-y-3 overflow-y-auto">
-        {msgs.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "text-right" : ""}>
-            <p className="inline-block max-w-[85%] whitespace-pre-wrap rounded-lg bg-gray-100 p-3 text-left text-black">{m.content}</p>
-          </div>
-        ))}
+    <div className="flex h-screen flex-col">
+      <ProjectNav projectId={projectId} name={project.name} active="chat" />
+      <div className="flex min-h-0 flex-1">
+        <aside className="hidden w-64 shrink-0 flex-col gap-1 overflow-y-auto border-r p-3 md:flex">
+          <Link href={`/p/${projectId}`} className="mb-2 rounded bg-black px-3 py-2 text-center text-sm text-white">+ Nueva conversación</Link>
+          {convs?.map((cv) => (
+            <Link key={cv.id} href={`/p/${projectId}?c=${cv.id}`}
+              className={`rounded px-3 py-2 text-sm ${cv.id === current?.id ? "bg-gray-200" : "hover:bg-gray-100"}`}>
+              <span className="block truncate">{cv.title || "Conversación"}</span>
+              <span className="text-xs text-gray-500">{AGENTS.find((a) => a.id === cv.agent)?.name ?? "Brío"}</span>
+            </Link>
+          ))}
+          {!convs?.length && <p className="px-1 text-sm text-gray-500">Todavía no hay conversaciones.</p>}
+        </aside>
+        <Chat key={current?.id ?? `new-${agentId}`} projectId={projectId} agentId={agentId}
+          conversationId={current?.id} initialMessages={initialMessages} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2">
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Escribe tu mensaje…" className="flex-1 rounded border p-2" />
-        <button disabled={busy} className="rounded bg-black px-4 text-white disabled:opacity-50">Enviar</button>
-      </form>
-    </main>
+    </div>
   );
 }

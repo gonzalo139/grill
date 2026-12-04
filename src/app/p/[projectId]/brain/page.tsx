@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProjectNav } from "@/components/project-nav";
 import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -27,8 +28,9 @@ export default async function Brain({ params }: { params: Promise<{ projectId: s
   }
 
   return (
+    <div>
+    <ProjectNav projectId={projectId} name={project.name} active="cerebro" />
     <main className="mx-auto max-w-2xl space-y-4 p-4">
-      <Link href="/projects" className="text-sm underline">← Proyectos</Link>
       <h1 className="text-2xl font-bold">Cerebro · {project.name}</h1>
       <Link href={`/p/${projectId}?agent=lia`} className="block rounded border border-dashed p-3 text-sm">
         ¿No sabes qué poner? <span className="font-medium underline">Deja que Lía te entreviste</span> y complete el Cerebro por ti.
@@ -44,5 +46,6 @@ export default async function Brain({ params }: { params: Promise<{ projectId: s
         <button className="rounded bg-black px-4 py-2 text-white">Guardar y abrir chat</button>
       </form>
     </main>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getAgent, DEFAULT_MODEL } from "@/lib/agents";
 import { brainContext } from "@/lib/brain";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 
 export const maxDuration = 60;
 
@@ -50,18 +50,12 @@ export async function POST(req: Request) {
   if (!project) return Response.json({ error: "Proyecto no encontrado" }, { status: 404 });
 
   // Límite mensual de tokens según plan
-  const { data: profile } = await db.from("profiles").select("plan").eq("id", user.id).single();
-  const limit = PLANS[(profile?.plan ?? "free") as PlanId].tokens;
-  const since = new Date(); since.setDate(1); since.setHours(0, 0, 0, 0);
-  const { data: rows } = await db.from("usage_events").select("amount")
-    .eq("kind", "tokens").gte("created_at", since.toISOString());
-  const used = (rows ?? []).reduce((s, r) => s + r.amount, 0);
-  if (used >= limit) return Response.json({ error: "Alcanzaste el límite mensual de tu plan" }, { status: 402 });
+  if (await overTokenLimit(db, user.id)) return Response.json({ error: "Alcanzaste el límite mensual de tu plan" }, { status: 402 });
 
   // Conversación + historial
   let conversationId = parsed.data.conversationId;
   if (!conversationId) {
-    const { data } = await db.from("conversations").insert({ project_id: projectId, agent: agentId }).select("id").single();
+    const { data } = await db.from("conversations").insert({ project_id: projectId, agent: agentId, title: message.slice(0, 60) }).select("id").single();
     conversationId = data!.id;
   }
   const { data: history } = await db.from("messages").select("role, content")
@@ -76,7 +70,7 @@ export async function POST(req: Request) {
   const body = new ReadableStream({
     async start(controller) {
       let text = "";
-      const u = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
+      const u = emptyUsage();
       try {
         for (let turn = 0; turn < 4; turn++) {
           const stream = anthropic.messages.stream({
@@ -93,11 +87,7 @@ export async function POST(req: Request) {
             }
           }
           const final = await stream.finalMessage();
-          // input_tokens NO incluye los tokens de caché: se informan aparte
-          u.input += final.usage.input_tokens;
-          u.output += final.usage.output_tokens;
-          u.cacheWrite += final.usage.cache_creation_input_tokens ?? 0;
-          u.cacheRead += final.usage.cache_read_input_tokens ?? 0;
+          addUsage(u, final.usage);
           if (final.stop_reason !== "tool_use") break;
 
           const results: Anthropic.ToolResultBlockParam[] = [];
@@ -115,12 +105,7 @@ export async function POST(req: Request) {
           msgs.push({ role: "assistant", content: final.content }, { role: "user", content: results });
         }
         await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: text });
-        await db.from("usage_events").insert({ user_id: user.id, project_id: projectId, kind: "tokens",
-          amount: u.input + u.output + u.cacheWrite + u.cacheRead, // total crudo: base del límite de plan
-          input_tokens: u.input, output_tokens: u.output,
-          cache_write_tokens: u.cacheWrite, cache_read_tokens: u.cacheRead,
-          model: agent.model ?? DEFAULT_MODEL,
-        });
+        await recordUsage(db, { userId: user.id, projectId, model: agent.model ?? DEFAULT_MODEL, usage: u });
       } catch {
         controller.enqueue(encoder.encode("\n\n[Error al generar la respuesta]"));
       } finally { controller.close(); }

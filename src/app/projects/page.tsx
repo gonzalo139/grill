@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { signOut } from "../login/actions";
+import { ConfirmButton } from "@/components/confirm-button";
 
 async function createProject(form: FormData) {
   "use server";
@@ -18,6 +19,25 @@ async function createProject(form: FormData) {
   const { data } = await db.from("projects").insert({ name, owner_id: user.id }).select("id").single();
   revalidatePath("/projects");
   redirect(`/p/${data!.id}/brain`);
+}
+
+async function renameProject(form: FormData) {
+  "use server";
+  const id = String(form.get("id") ?? "");
+  const name = String(form.get("name") ?? "").trim().slice(0, 80);
+  if (!id || !name) return;
+  const db = await supabaseServer();
+  await db.from("projects").update({ name }).eq("id", id); // RLS: solo proyectos propios
+  revalidatePath("/projects");
+}
+
+async function deleteProject(form: FormData) {
+  "use server";
+  const id = String(form.get("id") ?? "");
+  if (!id) return;
+  const db = await supabaseServer();
+  await db.from("projects").delete().eq("id", id); // RLS: solo propios; borra en cascada Cerebro, chats y tareas
+  revalidatePath("/projects");
 }
 
 export default async function Projects({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -37,12 +57,27 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       </form>
       <ul className="space-y-2">
         {projects?.map((p) => (
-          <li key={p.id} className="flex items-center justify-between rounded border p-3">
-            <span>{p.name}</span>
-            <span className="flex gap-3 text-sm">
-              <Link href={`/p/${p.id}/brain`} className="underline">Cerebro</Link>
-              <Link href={`/p/${p.id}`} className="underline">Chat</Link>
-            </span>
+          <li key={p.id} className="space-y-2 rounded border p-3">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">{p.name}</span>
+              <span className="flex gap-3 text-sm">
+                <Link href={`/p/${p.id}`} className="underline">Chat</Link>
+                <Link href={`/p/${p.id}/tareas`} className="underline">Tareas</Link>
+                <Link href={`/p/${p.id}/brain`} className="underline">Cerebro</Link>
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <form action={renameProject} className="flex gap-2">
+                <input type="hidden" name="id" value={p.id} />
+                <input name="name" defaultValue={p.name} required className="rounded border px-2 py-1" />
+                <button className="rounded border px-2 py-1">Renombrar</button>
+              </form>
+              <form action={deleteProject}>
+                <input type="hidden" name="id" value={p.id} />
+                <ConfirmButton message={`¿Borrar "${p.name}"? Se eliminan su Cerebro, conversaciones y resultados. No se puede deshacer.`}
+                  className="rounded border border-red-300 px-2 py-1 text-red-700">Borrar</ConfirmButton>
+              </form>
+            </div>
           </li>
         ))}
       </ul>
