@@ -4,9 +4,10 @@ import { AGENTS } from "@/lib/agents";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-export default function Chat({ params }: { params: Promise<{ projectId: string }> }) {
+export default function Chat({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ agent?: string }> }) {
   const { projectId } = use(params);
-  const [agent, setAgent] = useState(AGENTS[0].id);
+  const { agent: initial } = use(searchParams);
+  const [agent, setAgent] = useState(AGENTS.some((a) => a.id === initial) ? initial! : "brio");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);

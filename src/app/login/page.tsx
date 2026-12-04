@@ -1,12 +1,14 @@
 "use client";
 import { useActionState } from "react";
 import { authenticate } from "./actions";
+import { BRAND, TAGLINE } from "@/lib/brand";
 
 export default function Login() {
   const [error, action, pending] = useActionState(authenticate, null);
   return (
     <main className="mx-auto mt-24 max-w-sm space-y-4 p-4">
-      <h1 className="text-2xl font-bold">Vilma</h1>
+      <h1 className="text-2xl font-bold">{BRAND}</h1>
+      <p className="text-gray-500">{TAGLINE}</p>
       <form action={action} className="space-y-3">
         <input name="email" type="email" required placeholder="Email" className="w-full rounded border p-2" suppressHydrationWarning />
         <input name="password" type="password" required minLength={8} placeholder="Contraseña (mín. 8)" className="w-full rounded border p-2" suppressHydrationWarning />

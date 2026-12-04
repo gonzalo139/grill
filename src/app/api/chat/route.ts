@@ -8,6 +8,23 @@ import { PLANS, type PlanId } from "@/lib/plans";
 export const maxDuration = 60;
 
 const anthropic = new Anthropic();
+
+const BrainInput = z.object({
+  campo: z.enum(["offer", "audience", "brand_voice", "competitors", "goals"]),
+  valor: z.string().min(1).max(4000),
+});
+const BRAIN_TOOL: Anthropic.Tool = {
+  name: "guardar_cerebro",
+  description: "Guarda en el Cerebro del proyecto un dato que el usuario YA confirmó. Úsala solo tras su confirmación.",
+  input_schema: {
+    type: "object",
+    properties: {
+      campo: { type: "string", enum: ["offer", "audience", "brand_voice", "competitors", "goals"] },
+      valor: { type: "string", description: "Texto final y limpio del dato confirmado" },
+    },
+    required: ["campo", "valor"],
+  },
+};
 const MODEL = "claude-sonnet-5-5";
 
 const Body = z.object({
@@ -53,28 +70,43 @@ export async function POST(req: Request) {
   await db.from("messages").insert({ conversation_id: conversationId, role: "user", content: message });
 
   const system = `${agent.system}\n\n${await brainContext(db, projectId)}`;
-  const stream = anthropic.messages.stream({
-    model: MODEL, max_tokens: 2048, system,
-    messages: [...(history ?? []), { role: "user", content: message }] as Anthropic.MessageParam[],
-  });
+  const tools = agent.canSaveBrain ? [BRAIN_TOOL] : undefined;
+  const msgs: Anthropic.MessageParam[] = [...(history ?? []), { role: "user", content: message }] as Anthropic.MessageParam[];
 
   const encoder = new TextEncoder();
   const body = new ReadableStream({
     async start(controller) {
       let text = "";
+      let tokens = 0;
       try {
-        for await (const ev of stream) {
-          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
-            text += ev.delta.text;
-            controller.enqueue(encoder.encode(ev.delta.text));
+        for (let turn = 0; turn < 4; turn++) {
+          const stream = anthropic.messages.stream({ model: MODEL, max_tokens: 2048, system, messages: msgs, tools });
+          for await (const ev of stream) {
+            if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
+              text += ev.delta.text;
+              controller.enqueue(encoder.encode(ev.delta.text));
+            }
           }
+          const final = await stream.finalMessage();
+          tokens += final.usage.input_tokens + final.usage.output_tokens;
+          if (final.stop_reason !== "tool_use") break;
+
+          const results: Anthropic.ToolResultBlockParam[] = [];
+          for (const block of final.content) {
+            if (block.type !== "tool_use") continue;
+            const input = BrainInput.safeParse(block.input);
+            let out = "Datos inválidos";
+            if (input.success) {
+              const { error } = await db.from("brain_profile").upsert(
+                { project_id: projectId, [input.data.campo]: input.data.valor, updated_at: new Date().toISOString() });
+              out = error ? "No se pudo guardar" : "Guardado";
+            }
+            results.push({ type: "tool_result", tool_use_id: block.id, content: out });
+          }
+          msgs.push({ role: "assistant", content: final.content }, { role: "user", content: results });
         }
-        const final = await stream.finalMessage();
         await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: text });
-        await db.from("usage_events").insert({
-          user_id: user.id, project_id: projectId, kind: "tokens",
-          amount: final.usage.input_tokens + final.usage.output_tokens,
-        });
+        await db.from("usage_events").insert({ user_id: user.id, project_id: projectId, kind: "tokens", amount: tokens });
       } catch {
         controller.enqueue(encoder.encode("\n\n[Error al generar la respuesta]"));
       } finally { controller.close(); }
