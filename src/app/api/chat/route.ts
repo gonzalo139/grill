@@ -76,7 +76,7 @@ export async function POST(req: Request) {
   const body = new ReadableStream({
     async start(controller) {
       let text = "";
-      let tokens = 0;
+      const u = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
       try {
         for (let turn = 0; turn < 4; turn++) {
           const stream = anthropic.messages.stream({
@@ -93,7 +93,11 @@ export async function POST(req: Request) {
             }
           }
           const final = await stream.finalMessage();
-          tokens += final.usage.input_tokens + final.usage.output_tokens;
+          // input_tokens NO incluye los tokens de caché: se informan aparte
+          u.input += final.usage.input_tokens;
+          u.output += final.usage.output_tokens;
+          u.cacheWrite += final.usage.cache_creation_input_tokens ?? 0;
+          u.cacheRead += final.usage.cache_read_input_tokens ?? 0;
           if (final.stop_reason !== "tool_use") break;
 
           const results: Anthropic.ToolResultBlockParam[] = [];
@@ -111,7 +115,12 @@ export async function POST(req: Request) {
           msgs.push({ role: "assistant", content: final.content }, { role: "user", content: results });
         }
         await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: text });
-        await db.from("usage_events").insert({ user_id: user.id, project_id: projectId, kind: "tokens", amount: tokens });
+        await db.from("usage_events").insert({ user_id: user.id, project_id: projectId, kind: "tokens",
+          amount: u.input + u.output + u.cacheWrite + u.cacheRead, // total crudo: base del límite de plan
+          input_tokens: u.input, output_tokens: u.output,
+          cache_write_tokens: u.cacheWrite, cache_read_tokens: u.cacheRead,
+          model: agent.model ?? DEFAULT_MODEL,
+        });
       } catch {
         controller.enqueue(encoder.encode("\n\n[Error al generar la respuesta]"));
       } finally { controller.close(); }
