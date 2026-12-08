@@ -69,9 +69,9 @@ export async function POST(req: Request) {
       const usage = emptyUsage();
       try {
         const stream = anthropic.messages.stream({
-          model, max_tokens: 3000,
+          model, max_tokens: 8000,
           cache_control: { type: "ephemeral" },
-          output_config: { effort: "medium" },
+          output_config: { effort: "low" },
           system,
           messages: [{ role: "user", content: previous
             ? `${renderPrompt(task, clean)}\n\nRESULTADOS DE LOS PASOS ANTERIORES DE ESTE FLUJO (úsalos como base y mantén coherencia con ellos):\n${previous}`
@@ -83,7 +83,13 @@ export async function POST(req: Request) {
             controller.enqueue(encoder.encode(ev.delta.text));
           }
         }
-        addUsage(usage, (await stream.finalMessage()).usage);
+        const final = await stream.finalMessage();
+        addUsage(usage, final.usage);
+        if (final.stop_reason === "max_tokens") {
+          const note = "\n\n[El resultado se cortó por longitud. Vuelve a generar o pide menos variantes.]";
+          text += note;
+          controller.enqueue(encoder.encode(note));
+        }
         await db.from("task_runs").insert({ project_id: projectId, task_id: taskId, inputs: clean, output: text,
           ...(workflowRunId !== undefined && { workflow_run_id: workflowRunId, step }) });
         await recordUsage(db, { userId: user.id, projectId, model, usage });

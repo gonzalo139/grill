@@ -57,7 +57,7 @@ ${await brainContext(db, projectId)}`;
       const usage = emptyUsage();
       try {
         const stream = anthropic.messages.stream({
-          model: CHEAP_MODEL, max_tokens: 1200,
+          model: CHEAP_MODEL, max_tokens: 2500,
           cache_control: { type: "ephemeral" },
           output_config: { effort: "low" },
           system, messages,
@@ -65,7 +65,9 @@ ${await brainContext(db, projectId)}`;
         for await (const ev of stream) {
           if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") controller.enqueue(encoder.encode(ev.delta.text));
         }
-        addUsage(usage, (await stream.finalMessage()).usage);
+        const final = await stream.finalMessage();
+        addUsage(usage, final.usage);
+        if (final.stop_reason === "max_tokens") controller.enqueue(encoder.encode("\n\n[La respuesta se cortó por longitud. Pregunta algo más puntual.]"));
         await recordUsage(db, { userId: user.id, projectId, model: CHEAP_MODEL, usage });
       } catch {
         controller.enqueue(encoder.encode("\n\n[Error al generar la ayuda]"));

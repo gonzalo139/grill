@@ -103,3 +103,5 @@ Después de las pruebas, avisarme y reviso:
 | Fecha | Prueba | Qué pasó | Estado |
 |---|---|---|---|
 | | | | |
+| 2026-12-08 | anuncios-google y ayuda de tarea | Resultado y ayuda cortados a mitad de frase: usaron justo el tope de tokens (3000 y 1200) porque el razonamiento consumía el presupuesto | Corregido: tareas a 8000 tokens con esfuerzo bajo, ayuda a 2500, y aviso visible si se corta. Falta volver a probar en producción |
+| 2026-12-08 | Chat con Brio y derivación | OK: deriva a Dante, Olivia, Vera y Celia con los nombres nuevos y sugiere la tarea de Google | OK |
