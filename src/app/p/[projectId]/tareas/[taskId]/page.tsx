@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getTask } from "@/lib/tasks";
 import { ProjectNav } from "@/components/project-nav";
 import { TaskRunner } from "./runner";
+import { TaskHelp } from "./help";
 
 export default async function TaskPage({ params }: { params: Promise<{ projectId: string; taskId: string }> }) {
   const { projectId, taskId } = await params;
@@ -24,6 +25,7 @@ export default async function TaskPage({ params }: { params: Promise<{ projectId
           <h1 className="text-2xl font-bold">{task.name}</h1>
           <p className="text-sm text-gray-500">{task.description}</p>
         </div>
+        <TaskHelp projectId={projectId} taskId={task.id} />
         <TaskRunner projectId={projectId} taskId={task.id} fields={task.fields}
           pastRuns={(runs ?? []).map((r) => ({ id: r.id, output: r.output, createdAt: r.created_at }))} />
       </main>
