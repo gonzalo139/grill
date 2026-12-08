@@ -8,9 +8,9 @@ Stack: Next.js 16 · Supabase (auth, DB, RLS) · API de Claude (Sonnet 5.5 por d
 | Área | Estado |
 |---|---|
 | Auth, proyectos (crear, renombrar), RLS | Hecho |
-| Cerebro (`brain_profile`) + agente entrevistador (Lía) | Hecho |
+| Cerebro (`brain_profile`) + agente entrevistador (Alma) | Hecho |
 | Chat con historial (`conversations`, `messages`) | Hecho |
-| Agentes: Lía, Brio, Nora, Luna, Toni, Isa | Hecho (6) |
+| Agentes: Alma, Brio, Irene, Vera, Teo, Cleo | Hecho (6) |
 | Tareas inteligentes (7) con ejecución y resultados (`task_runs`) | Hecho |
 | Ayuda por tarea (Haiku, `api/tasks/help`) | Hecho |
 | Registro de uso y desglose de tokens, límite mensual (`usage.ts`, `plans.ts`) | Hecho |
@@ -25,11 +25,11 @@ Objetivo: "dirige tu propio equipo de IA". Un agente = prompt con rol sobre `BAS
 
 Cinco agentes nuevos propuestos (los que hoy faltan frente a Vilma.ai):
 
-1. **Pablo — Publicidad digital.** Audiencias, ángulos y estructura de campañas. Pareja natural de la tarea "Anuncios para Meta Ads".
-2. **Marta — Estrategia de marca.** Posicionamiento, propuesta de valor, voz de marca. Alimenta `brand_voice` y `offer` del Cerebro.
-3. **Max — Growth.** Hipótesis, experimentos, priorización por impacto/esfuerzo.
-4. **Santi — Producción multimedia.** Guiones de video y reels. Pareja de "Guion de VSL" e "Ideas para reels".
-5. **Sonia — CRM y automatización.** Secuencias de email, seguimiento de leads, embudos. Pareja de "Guion de llamada de ventas".
+1. **Dante — Publicidad digital.** Audiencias, ángulos y estructura de campañas. Pareja natural de la tarea "Anuncios para Meta Ads".
+2. **Olivia — Estrategia de marca.** Posicionamiento, propuesta de valor, voz de marca. Alimenta `brand_voice` y `offer` del Cerebro.
+3. **Rafa — Growth.** Hipótesis, experimentos, priorización por impacto/esfuerzo.
+4. **Mateo — Producción multimedia.** Guiones de video y reels. Pareja de "Guion de VSL" e "Ideas para reels".
+5. **Celia — CRM y automatización.** Secuencias de email, seguimiento de leads, embudos. Pareja de "Guion de llamada de ventas".
 
 Tareas de esta fase:
 - [ ] Definir los 5 prompts en `agents.ts` (decidir `model`/`effort` de cada uno).
@@ -52,7 +52,7 @@ Tareas de esta fase:
 ## 5. Fase 4 — Cerebro más rico
 
 - [ ] Subida de documentos fuente a `brain_docs` (extracción de texto y uso como contexto, cuidando el costo de tokens).
-- [ ] "Entrevista del día": una pregunta diaria de Lía para ir ampliando el Cerebro.
+- [ ] "Entrevista del día": una pregunta diaria de Alma para ir ampliando el Cerebro.
 - [ ] Vista en grafo de conceptos del negocio (opcional, bajo prioridad).
 
 ## 6. Fase 5 — Producto y cobro

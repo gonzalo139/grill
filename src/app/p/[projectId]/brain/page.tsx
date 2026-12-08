@@ -33,7 +33,7 @@ export default async function Brain({ params }: { params: Promise<{ projectId: s
     <main className="mx-auto max-w-2xl space-y-4 p-4">
       <h1 className="text-2xl font-bold">Cerebro · {project.name}</h1>
       <Link href={`/p/${projectId}?agent=lia`} className="block rounded border border-dashed p-3 text-sm">
-        ¿No sabes qué poner? <span className="font-medium underline">Deja que Lía te entreviste</span> y complete el Cerebro por ti.
+        ¿No sabes qué poner? <span className="font-medium underline">Deja que Alma te entreviste</span> y complete el Cerebro por ti.
       </Link>
       <form action={save} className="space-y-4">
         {FIELDS.map(([key, label, hint]) => (

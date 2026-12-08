@@ -74,7 +74,7 @@ Casos de borde (probar al menos en 2 tareas):
 
 ## 4. Cerebro
 - [ ] Editar los campos a mano y guardar.
-- [ ] Hablar con Lía: confirma → guarda en el campo correcto; corrige → guarda la versión corregida.
+- [ ] Hablar con Alma: confirma → guarda en el campo correcto; corrige → guarda la versión corregida.
 - [ ] Un agente nuevo (p. ej. marta) usa lo guardado.
 
 ## 5. Límite de uso
