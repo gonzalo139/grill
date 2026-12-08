@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { DEFAULT_MODEL, getAgent } from "@/lib/agents";
 import { brainContext } from "@/lib/brain";
 import { getTask, renderPrompt } from "@/lib/tasks";
+import { getWorkflow } from "@/lib/workflows";
 import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 
 export const maxDuration = 60;
@@ -14,12 +15,14 @@ const Body = z.object({
   projectId: z.string().uuid(),
   taskId: z.string(),
   inputs: z.record(z.string(), z.string().max(2000)),
-});
+  workflowRunId: z.string().uuid().optional(),
+  step: z.number().int().min(0).max(20).optional(),
+}).refine((b) => (b.workflowRunId === undefined) === (b.step === undefined), { message: "Flujo incompleto" });
 
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: "Solicitud inválida" }, { status: 400 });
-  const { projectId, taskId, inputs } = parsed.data;
+  const { projectId, taskId, inputs, workflowRunId, step } = parsed.data;
 
   const task = getTask(taskId);
   const agent = task && getAgent(task.agent);
@@ -41,6 +44,21 @@ export async function POST(req: Request) {
   if (!project) return Response.json({ error: "Proyecto no encontrado" }, { status: 404 });
   if (await overTokenLimit(db, user.id)) return Response.json({ error: "Alcanzaste el límite mensual de tu plan" }, { status: 402 });
 
+  // Si es un paso de un flujo: debe ser el paso que corresponde, y se usan los resultados anteriores como contexto
+  let previous = "";
+  if (workflowRunId !== undefined && step !== undefined) {
+    const { data: wr } = await db.from("workflow_runs").select("workflow_id")
+      .eq("id", workflowRunId).eq("project_id", projectId).maybeSingle();
+    const wf = wr && getWorkflow(wr.workflow_id);
+    if (!wf || wf.steps[step]?.taskId !== taskId) return Response.json({ error: "Paso de flujo inválido" }, { status: 400 });
+    const { data: prev } = await db.from("task_runs").select("task_id, step, output")
+      .eq("workflow_run_id", workflowRunId).lt("step", step).order("created_at");
+    const latest = new Map<number, { task_id: string; output: string }>();
+    for (const r of prev ?? []) latest.set(r.step as number, r); // si un paso se repitió, queda el último
+    previous = [...latest.entries()].sort((a, b) => a[0] - b[0])
+      .map(([, r]) => `### ${getTask(r.task_id)?.name ?? r.task_id}\n${r.output.slice(0, 5000)}`).join("\n\n");
+  }
+
   const model = task.model ?? agent.model ?? DEFAULT_MODEL;
   const system = `${agent.system}\n\n${await brainContext(db, projectId)}\n\nEntrega directamente el resultado final en Markdown, sin preámbulos ni preguntas. Si falta información, haz supuestos razonables y márcalos.`;
   const encoder = new TextEncoder();
@@ -55,7 +73,9 @@ export async function POST(req: Request) {
           cache_control: { type: "ephemeral" },
           output_config: { effort: "medium" },
           system,
-          messages: [{ role: "user", content: renderPrompt(task, clean) }],
+          messages: [{ role: "user", content: previous
+            ? `${renderPrompt(task, clean)}\n\nRESULTADOS DE LOS PASOS ANTERIORES DE ESTE FLUJO (úsalos como base y mantén coherencia con ellos):\n${previous}`
+            : renderPrompt(task, clean) }],
         });
         for await (const ev of stream) {
           if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
@@ -64,7 +84,8 @@ export async function POST(req: Request) {
           }
         }
         addUsage(usage, (await stream.finalMessage()).usage);
-        await db.from("task_runs").insert({ project_id: projectId, task_id: taskId, inputs: clean, output: text });
+        await db.from("task_runs").insert({ project_id: projectId, task_id: taskId, inputs: clean, output: text,
+          ...(workflowRunId !== undefined && { workflow_run_id: workflowRunId, step }) });
         await recordUsage(db, { userId: user.id, projectId, model, usage });
       } catch {
         controller.enqueue(encoder.encode("\n\n[Error al generar el resultado]"));

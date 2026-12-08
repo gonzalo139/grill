@@ -43,11 +43,14 @@ Tareas de esta fase:
 - [x] Cada tarea con `help`.
 - [ ] Buscador o categorías en `/tareas`.
 
-## 4. Fase 3 — Flujos de trabajo
+## 4. Fase 3 — Flujos de trabajo (hecha, pendiente de probar)
 
-- [ ] Modelo de flujo: secuencia de tareas donde la salida de una alimenta a la siguiente (p. ej. investigar → posicionar → anuncios).
-- [ ] Tabla `workflow_runs` (migración nueva) y pantalla de avance.
-- [ ] 3 a 5 "recetas" iniciales.
+- [x] Modelo de flujo: secuencia de tareas; cada paso recibe como contexto los resultados anteriores (`src/lib/workflows.ts`, `api/tasks/run`).
+- [x] Migración `0005_workflows.sql`: tabla `workflow_runs` y columnas `workflow_run_id` y `step` en `task_runs` (aplicada en Supabase).
+- [x] Pantallas `/p/<id>/flujos` (lista y arranque) y `/p/<id>/flujos/<flujo>?run=<id>` (paso a paso, con ayuda).
+- [x] 4 recetas: Lanzar una oferta, Campaña de anuncios, Contenido del mes, Sistema de seguimiento de ventas.
+- [ ] Editar el resultado de un paso antes de pasar al siguiente.
+- [ ] Repetir un paso desde el flujo.
 
 ## 5. Fase 4 — Cerebro más rico
 

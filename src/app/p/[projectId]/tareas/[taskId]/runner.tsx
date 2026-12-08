@@ -6,8 +6,9 @@ import { Markdown } from "@/components/markdown";
 
 type PastRun = { id: string; output: string; createdAt: string };
 
-export function TaskRunner({ projectId, taskId, fields, pastRuns }: {
+export function TaskRunner({ projectId, taskId, fields, pastRuns, workflow }: {
   projectId: string; taskId: string; fields: TaskField[]; pastRuns: PastRun[];
+  workflow?: { runId: string; step: number };
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(
@@ -24,7 +25,7 @@ export function TaskRunner({ projectId, taskId, fields, pastRuns }: {
     setBusy(true); setError(""); setOutput(""); setCopied(false);
     const res = await fetch("/api/tasks/run", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId, taskId, inputs: values }),
+      body: JSON.stringify({ projectId, taskId, inputs: values, ...(workflow && { workflowRunId: workflow.runId, step: workflow.step }) }),
     });
     if (!res.ok || !res.body) {
       const err = await res.json().catch(() => ({ error: "Error" }));

@@ -77,6 +77,17 @@ Casos de borde (probar al menos en 2 tareas):
 - [ ] Hablar con Alma: confirma → guarda en el campo correcto; corrige → guarda la versión corregida.
 - [ ] Un agente nuevo (p. ej. marta) usa lo guardado.
 
+## 4b. Flujos de trabajo (`/p/<proyecto>/flujos`)
+Para cada receta (lanzar-oferta, campana-anuncios, contenido-del-mes, sistema-seguimiento):
+- [ ] "Empezar" crea el flujo y abre el paso 1 de 4.
+- [ ] Cada paso tiene su ayuda y su formulario; al generar, el resultado queda guardado y el paso pasa a verde.
+- [ ] El paso 2 en adelante se nota coherente con lo anterior (usa el cliente, la propuesta o el posicionamiento ya generados, no los reinventa).
+- [ ] Al terminar el paso 4 el flujo muestra "Flujo terminado" y los 4 resultados desplegables.
+- [ ] Salir y volver desde "Flujos en curso o terminados" retoma en el paso correcto.
+- [ ] Dos flujos del mismo tipo a la vez no se mezclan.
+- [ ] Abrir una URL de flujo con `run` inexistente o de otro proyecto da "no encontrado".
+- [ ] Consumo: los pasos 3 y 4 gastan más tokens de entrada (llevan el contexto anterior); revisarlo en el bloque 6.
+
 ## 5. Límite de uso
 - [ ] Con el límite mensual alcanzado (bajarlo temporalmente en `plans.ts` en local), el chat, las tareas y la ayuda responden 402 con mensaje útil, sin colgar.
 
