@@ -1,0 +1,94 @@
+# Plan de pruebas (hacerlas todas juntas)
+
+Entorno: `npm run dev` en `E:\Proyectos\vilma\app` → http://localhost:3000 (o producción en Vercel).
+Antes de empezar: tener un proyecto con el Cerebro medianamente completo (oferta, cliente ideal, voz de marca).
+Anotá al lado de cada prueba: OK / FALLA + qué pasó. Al final, el bloque 6 revisa el consumo en la base.
+
+## 1. Agentes en el chat
+Selector de agente en `/p/<proyecto>`. Para cada uno, mandar el mensaje de prueba y comprobar que responde en su rol, en español, usando datos del Cerebro y sin inventar cifras.
+
+| Agente (id) | Rol | Mensaje de prueba | OK |
+|---|---|---|---|
+| lia | Entrevistadora | "hola" → debe hacer UNA pregunta con sugerencia y guardar solo lo confirmado | [ ] |
+| brio | Estratega | "Quiero hacer anuncios" → debe derivar a `pablo` y mencionar la tarea de Meta Ads | [ ] |
+| brio | Estratega | "Quiero un guion para un video de ventas" → debe derivar a `santi` | [ ] |
+| nora | Investigadora | "¿Quién es mi cliente ideal?" | [ ] |
+| luna | Copywriter | "Escribime un anuncio corto" → 2 o 3 variantes con ángulo | [ ] |
+| toni | Contenido y SEO | "Ideas de artículos para mi blog" | [ ] |
+| isa | Redes | "¿Qué publico esta semana en Instagram?" | [ ] |
+| pablo | Publicidad | "¿Qué objetivo elijo en Meta Ads?" → explica simple, sin prometer resultados | [ ] |
+| marta | Marca | "Ayudame a definir mi voz de marca" → ofrece 2 o 3 opciones | [ ] |
+| max | Growth | "¿Cómo consigo más contactos?" → hipótesis, métrica, prioridad | [ ] |
+| santi | Multimedia | "Guion de un reel de 30 segundos" → gancho, desarrollo, cierre | [ ] |
+| sonia | CRM | "Quiero hacer seguimiento a quien no contestó" | [ ] |
+
+Historial: recargar la página, comprobar que la conversación sigue, y que aparece en la barra lateral con el nombre del agente correcto.
+
+## 2. Tareas inteligentes (26)
+Ruta: `/p/<proyecto>/tareas` (agrupadas por agente). En cada una:
+1. Abrir la tarea y usar el panel de **Ayuda**: pedir "explicame la tarea" y una pregunta propia.
+2. Completar los campos y pulsar **Generar**.
+3. Verificar que el resultado se guarda y aparece en "ejecuciones anteriores" (tabla `task_runs`).
+
+Marcar OK cuando: la ayuda es clara y sin jerga, el resultado respeta el formato pedido, usa el Cerebro y marca los supuestos.
+
+| Tarea (id) | Agente | Campos a probar | Ayuda | Generar |
+|---|---|---|---|---|
+| plan-marketing | brio | presupuesto, actual, prioridad | [ ] | [ ] |
+| plan-contenidos | toni | | [ ] | [ ] |
+| anuncios-meta | pablo | objetivo Ventas / Captar contactos, 3 vs 5 variantes | [ ] | [ ] |
+| guion-vsl | santi | | [ ] | [ ] |
+| guion-llamada | sonia | | [ ] | [ ] |
+| analisis-competencia | nora | | [ ] | [ ] |
+| ideas-reels | santi | 5 / 10 / 15 ideas | [ ] | [ ] |
+| propuesta-valor | marta | dejar "diferencial" vacío (opcional) | [ ] | [ ] |
+| posicionamiento | marta | cada nivel de precio | [ ] | [ ] |
+| voz-marca | marta | sin ejemplos ni adjetivos (campos opcionales) | [ ] | [ ] |
+| anuncios-google | pablo | respetar límites: títulos ≤ 30 y descripciones ≤ 90 caracteres | [ ] | [ ] |
+| remarketing | pablo | cada audiencia | [ ] | [ ] |
+| pagina-ventas | luna | no debe inventar testimonios | [ ] | [ ] |
+| emails-bienvenida | luna | 3 / 5 / 7 emails | [ ] | [ ] |
+| asuntos-email | luna | ≤ 55 caracteres cada uno | [ ] | [ ] |
+| experimentos-growth | max | cada meta y tiempo | [ ] | [ ] |
+| priorizar-ideas | max | pegar 5 ideas, una por línea → tabla ordenada | [ ] | [ ] |
+| seguimiento-leads | sonia | Email / WhatsApp / Ambos | [ ] | [ ] |
+| mensajes-whatsapp | sonia | cada etapa | [ ] | [ ] |
+| embudo-simple | sonia | campos opcionales vacíos | [ ] | [ ] |
+| cliente-ideal | nora | debe separar dato de supuesto | [ ] | [ ] |
+| tendencias-nicho | nora | no debe inventar cifras de mercado | [ ] | [ ] |
+| articulo-blog | toni | cada extensión | [ ] | [ ] |
+| calendario-editorial | toni | | [ ] | [ ] |
+| carrusel-instagram | isa | 5 / 7 / 10 láminas | [ ] | [ ] |
+| guion-video-youtube | santi | cada duración | [ ] | [ ] |
+
+Casos de borde (probar al menos en 2 tareas):
+- [ ] Campos obligatorios vacíos → mensaje de error claro.
+- [ ] Proyecto con Cerebro vacío → la tarea avisa de lo que falta o hace supuestos marcados.
+- [ ] Doble clic en Generar → no duplica ejecuciones ni cobra dos veces.
+
+## 3. Navegación y proyectos
+- [ ] Crear proyecto nuevo, renombrar y borrar (con confirmación).
+- [ ] Barra del proyecto: Chat, Cerebro, Tareas.
+- [ ] Tareas agrupadas por agente, sin duplicados.
+- [ ] Un proyecto no ve datos de otro (probar con 2 proyectos).
+
+## 4. Cerebro
+- [ ] Editar los campos a mano y guardar.
+- [ ] Hablar con Lía: confirma → guarda en el campo correcto; corrige → guarda la versión corregida.
+- [ ] Un agente nuevo (p. ej. marta) usa lo guardado.
+
+## 5. Límite de uso
+- [ ] Con el límite mensual alcanzado (bajarlo temporalmente en `plans.ts` en local), el chat, las tareas y la ayuda responden 402 con mensaje útil, sin colgar.
+
+## 6. Verificación en la base (la hago yo con Supabase MCP)
+Después de las pruebas, avisarme y reviso:
+- `usage_events`: una fila por llamada, con modelo correcto (Haiku en lia, ayudas, asuntos-email, voz-marca, priorizar-ideas, mensajes-whatsapp, calendario-editorial e ideas-reels; Sonnet en el resto).
+- Desglose de tokens y que la caché de prompt aparezca en las llamadas repetidas.
+- `task_runs`: una fila por ejecución, con inputs y output.
+- `messages` / `conversations`: agente guardado y mensajes en orden.
+- Consumo por tipo (chat vs tarea vs ayuda) para estimar el costo por usuario.
+
+## 7. Registro de fallas
+| Fecha | Prueba | Qué pasó | Estado |
+|---|---|---|---|
+| | | | |

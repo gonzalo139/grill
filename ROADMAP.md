@@ -39,8 +39,8 @@ Tareas de esta fase:
 
 ## 3. Fase 2 — Más tareas
 
-- [ ] Ampliar de 7 a ~25 tareas, repartidas entre los agentes (landing, secuencia de emails, propuesta de valor, calendario editorial, hipótesis de growth, etc.).
-- [ ] Cada tarea con `help` (ya es requisito del modelo de datos).
+- [x] Ampliadas de 7 a 26 tareas (`src/lib/tasks-more.ts`), repartidas entre los agentes.
+- [x] Cada tarea con `help`.
 - [ ] Buscador o categorías en `/tareas`.
 
 ## 4. Fase 3 — Flujos de trabajo

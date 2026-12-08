@@ -18,17 +18,21 @@ export default async function Tareas({ params }: { params: Promise<{ projectId: 
           <h1 className="text-2xl font-bold">Tareas inteligentes</h1>
           <p className="text-sm text-gray-500">Completa unos pocos datos y el agente genera el entregable usando el Cerebro de tu proyecto.</p>
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {TASKS.map((t) => (
-            <li key={t.id}>
-              <Link href={`/p/${projectId}/tareas/${t.id}`} className="block h-full rounded border p-4 hover:bg-gray-50">
-                <span className="block font-medium">{t.name}</span>
-                <span className="block text-sm text-gray-600">{t.description}</span>
-                <span className="mt-2 block text-xs text-gray-500">{AGENTS.find((a) => a.id === t.agent)?.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {AGENTS.filter((a) => TASKS.some((t) => t.agent === a.id)).map((a) => (
+          <section key={a.id} className="space-y-2">
+            <h2 className="text-sm font-semibold text-gray-700">{a.name} · {a.role}</h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {TASKS.filter((t) => t.agent === a.id).map((t) => (
+                <li key={t.id}>
+                  <Link href={`/p/${projectId}/tareas/${t.id}`} className="block h-full rounded border p-4 hover:bg-gray-50">
+                    <span className="block font-medium">{t.name}</span>
+                    <span className="block text-sm text-gray-600">{t.description}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </main>
     </div>
   );

@@ -20,7 +20,9 @@ export type Task = {
   help: string;
 };
 
-export const TASKS: Task[] = [
+import { MORE_TASKS } from "./tasks-more";
+
+const BASE_TASKS: Task[] = [
   {
     id: "plan-marketing",
     name: "Plan de marketing a 90 días",
@@ -127,6 +129,8 @@ Tema o enfoque: {{tema}}`,
     help: "Qué es un reel y por qué importa el gancho de los primeros segundos; cuántas ideas pedir; cómo elegir un tema si la persona no tiene uno.",
   },
 ];
+
+export const TASKS: Task[] = [...BASE_TASKS, ...MORE_TASKS];
 
 export const getTask = (id: string) => TASKS.find((t) => t.id === id);
 
