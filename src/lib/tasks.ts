@@ -58,7 +58,7 @@ Mezcla contenido educativo, de prueba social y de venta, y explica brevemente la
     id: "anuncios-meta",
     name: "Anuncios para Meta Ads",
     description: "Textos de anuncio con distintos ángulos, listos para probar.",
-    agent: "luna",
+    agent: "pablo",
     fields: [
       { key: "objetivo", label: "Objetivo del anuncio", type: "select", options: ["Ventas", "Captar contactos", "Tráfico a la web"] },
       { key: "cantidad", label: "Cuántas variantes", type: "select", options: ["3", "5"] },
@@ -74,7 +74,7 @@ Al final sugiere cuál probar primero y por qué.`,
     id: "guion-vsl",
     name: "Guion de VSL",
     description: "Guion de video de ventas con estructura persuasiva.",
-    agent: "luna",
+    agent: "santi",
     fields: [
       { key: "duracion", label: "Duración", type: "select", options: ["3 minutos", "5 minutos", "8 minutos"] },
       { key: "precio", label: "Precio de la oferta", type: "text", placeholder: "Ej: USD 97" },
@@ -88,7 +88,7 @@ Indica entre corchetes las sugerencias visuales. Usa solo datos que estén en el
     id: "guion-llamada",
     name: "Guion de llamada de ventas",
     description: "Guía de conversación con preguntas y respuestas a objeciones.",
-    agent: "luna",
+    agent: "sonia",
     fields: [
       { key: "tipo", label: "Tipo de llamada", type: "select", options: ["Descubrimiento", "Venta", "Seguimiento"] },
       { key: "objeciones", label: "Objeciones frecuentes", type: "textarea", optional: true, placeholder: "Ej: 'es caro', 'lo voy a pensar'" },
@@ -116,7 +116,7 @@ No puedes navegar por internet: trabaja solo con lo que se indicó aquí, el Cer
     id: "ideas-reels",
     name: "Ideas para reels",
     description: "Ideas de videos cortos con gancho y estructura.",
-    agent: "isa",
+    agent: "santi",
     model: "claude-haiku-5-5",
     fields: [
       { key: "cantidad", label: "Cuántas ideas", type: "select", options: ["5", "10", "15"] },

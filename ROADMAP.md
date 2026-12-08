@@ -35,7 +35,7 @@ Tareas de esta fase:
 - [ ] Definir los 5 prompts en `agents.ts` (decidir `model`/`effort` de cada uno).
 - [ ] Selector de agente en el chat con rol visible (revisar si ya existe en `chat.tsx`).
 - [ ] Asociar cada tarea a un agente responsable (campo `agent` en `tasks.ts`).
-- [ ] Que Brio derive al especialista adecuado.
+- [x] Brio conoce el equipo y las tareas y deriva al especialista (`api/chat`).
 
 ## 3. Fase 2 — Más tareas
 

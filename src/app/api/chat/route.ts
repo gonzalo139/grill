@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getAgent, DEFAULT_MODEL } from "@/lib/agents";
+import { getAgent, DEFAULT_MODEL, AGENTS } from "@/lib/agents";
+import { TASKS } from "@/lib/tasks";
 import { brainContext } from "@/lib/brain";
 import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 
@@ -62,7 +63,10 @@ export async function POST(req: Request) {
     .eq("conversation_id", conversationId).order("created_at").limit(40);
   await db.from("messages").insert({ conversation_id: conversationId, role: "user", content: message });
 
-  const system = `${agent.system}\n\n${await brainContext(db, projectId)}`;
+  const team = agent.id === "brio"
+    ? `\n\nEQUIPO DISPONIBLE (deriva al especialista cuando la consulta sea de su área, indicando su nombre; la persona lo elige en el selector del chat):\n${AGENTS.filter((a) => a.id !== "brio" && a.id !== "lia").map((a) => `- ${a.name}: ${a.role}`).join("\n")}\n\nTAREAS INTELIGENTES (sugiere la más útil; están en la sección Tareas):\n${TASKS.map((t) => `- ${t.name} (con ${AGENTS.find((a) => a.id === t.agent)?.name})`).join("\n")}`
+    : "";
+  const system = `${agent.system}\n\n${await brainContext(db, projectId)}${team}`;
   const tools = agent.canSaveBrain ? [BRAIN_TOOL] : undefined;
   const msgs: Anthropic.MessageParam[] = [...(history ?? []), { role: "user", content: message }] as Anthropic.MessageParam[];
 
