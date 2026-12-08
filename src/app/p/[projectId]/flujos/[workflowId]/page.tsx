@@ -52,13 +52,6 @@ export default async function FlowPage({ params, searchParams }: {
           ))}
         </ol>
 
-        {wf.steps.map((s, i) => done.has(i) && (
-          <details key={i} open={i === (finished ? wf.steps.length - 1 : current - 1)} className="rounded border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Paso {i + 1}: {getTask(s.taskId)?.name}</summary>
-            <div className="mt-3"><Markdown>{done.get(i)!}</Markdown></div>
-          </details>
-        ))}
-
         {!finished && (
           <section className="space-y-4 rounded border p-4">
             <div>
@@ -70,6 +63,14 @@ export default async function FlowPage({ params, searchParams }: {
               workflow={{ runId: run, step: current }} />
           </section>
         )}
+        {done.size > 0 && <h2 className="pt-2 text-sm font-semibold text-gray-600">Resultados de los pasos hechos</h2>}
+        {wf.steps.map((s, i) => done.has(i) && (
+          <details key={i} open={i === (finished ? wf.steps.length - 1 : current - 1)} className="rounded border p-3">
+            <summary className="cursor-pointer text-sm font-medium">Paso {i + 1}: {getTask(s.taskId)?.name}</summary>
+            <div className="mt-3"><Markdown>{done.get(i)!}</Markdown></div>
+          </details>
+        ))}
+
       </main>
     </div>
   );
