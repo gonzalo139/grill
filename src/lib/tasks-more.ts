@@ -59,7 +59,7 @@ Adjetivos: {{adjetivos}}`,
       { key: "servicio", label: "Producto o servicio a anunciar", type: "text" },
       { key: "ubicacion", label: "Zona donde vendés", type: "text", optional: true, placeholder: "Ciudad, país o 'online'" },
     ],
-    prompt: `Arma un grupo de anuncios de búsqueda para Google Ads: 15 títulos (máx. 30 caracteres), 4 descripciones (máx. 90), 15 palabras clave en concordancia sugerida, 10 palabras clave negativas y 4 extensiones. Indica la intención de búsqueda de cada grupo de palabras.
+    prompt: `Arma un grupo de anuncios de búsqueda para Google Ads: 15 títulos (máx. 30 caracteres), 4 descripciones (máx. 90), 15 palabras clave en concordancia sugerida, 10 palabras clave negativas y 4 extensiones. Indica la intención de búsqueda de cada grupo de palabras. Verifica los límites de caracteres sin mostrar borradores: entrega solo la versión final, sin tablas de intentos ni textos descartados.
 Producto o servicio: {{servicio}}
 Zona: {{ubicacion}}`,
     help: "Qué es Google Ads de búsqueda (aparecer cuando alguien busca algo) frente a Meta Ads; qué es una palabra clave y una negativa; por qué los títulos tienen límite de caracteres; cuánto presupuesto mínimo tiene sentido probar sin prometer resultados.",
