@@ -9,6 +9,9 @@ import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BrainGraph, type Graph } from "@/components/brain-graph";
 
+// A nivel de módulo: las server actions no pueden capturar funciones de la página
+const backTo = (projectId: string, code: string): never => redirect(`/p/${projectId}/brain?e=${code}`);
+
 const ERRORS: Record<string, string> = {
   limite: "Alcanzaste el límite mensual de tu plan.",
   max: "Ya tienes 20 documentos: elimina alguno para agregar otro.",
@@ -39,7 +42,6 @@ const FIELDS = [
 export default async function Brain({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ e?: string }> }) {
   const { projectId } = await params;
   const { e } = await searchParams;
-  const back = (code: string): never => redirect(`/p/${projectId}/brain?e=${code}`);
   const db = await supabaseServer();
   const { data: project } = await db.from("projects").select("id, name").eq("id", projectId).maybeSingle();
   if (!project) notFound();
@@ -65,15 +67,15 @@ export default async function Brain({ params, searchParams }: { params: Promise<
     const { data: { user } } = await db.auth.getUser();
     if (!user) return;
     const { count } = await db.from("brain_docs").select("id", { count: "exact", head: true }).eq("project_id", projectId);
-    if ((count ?? 0) >= MAX_DOCS) back("max");
-    if (await overTokenLimit(db, user.id)) back("limite");
+    if ((count ?? 0) >= MAX_DOCS) backTo(projectId, "max");
+    if (await overTokenLimit(db, user.id)) backTo(projectId, "limite");
 
     let title = String(form.get("title") ?? "").trim().slice(0, 120);
     let text = String(form.get("text") ?? "").trim();
     const file = form.get("file");
     if (file instanceof File && file.size > 0) {
       if (PDF_EXT.test(file.name)) {
-        if (file.size > MAX_PDF_BYTES) back("grande");
+        if (file.size > MAX_PDF_BYTES) backTo(projectId, "grande");
         let ok = true;
         try {
           const { extractText, getDocumentProxy } = await import("unpdf");
@@ -81,15 +83,15 @@ export default async function Brain({ params, searchParams }: { params: Promise<
           const { text: pdfText } = await extractText(pdf, { mergePages: true });
           text = pdfText.trim();
         } catch { ok = false; }
-        if (!ok) back("pdf");
+        if (!ok) backTo(projectId, "pdf");
       } else {
-        if (!TEXT_EXT.test(file.name)) back("formato");
-        if (file.size > 400_000) back("grande");
+        if (!TEXT_EXT.test(file.name)) backTo(projectId, "formato");
+        if (file.size > 400_000) backTo(projectId, "grande");
         text = (await file.text()).trim();
       }
       if (!title) title = file.name.replace(/.[^.]+$/, "");
     }
-    if (text.length < 20) back(file instanceof File && PDF_EXT.test(file.name) ? "pdf" : "corto");
+    if (text.length < 20) backTo(projectId, file instanceof File && PDF_EXT.test(file.name) ? "pdf" : "corto");
     text = text.slice(0, MAX_CHARS);
 
     const anthropic = new Anthropic();
@@ -104,7 +106,7 @@ ${text.slice(0, 30000)}` }],
     const usage = emptyUsage();
     addUsage(usage, res.usage);
     await recordUsage(db, { userId: user.id, projectId, model: CHEAP_MODEL, usage });
-    if (!summary) back("resumen");
+    if (!summary) backTo(projectId, "resumen");
     await db.from("brain_docs").insert({ project_id: projectId, title: title || "Documento", content: text, summary });
     revalidatePath(`/p/${projectId}/brain`);
   }
@@ -114,10 +116,10 @@ ${text.slice(0, 30000)}` }],
     const db = await supabaseServer();
     const { data: { user } } = await db.auth.getUser();
     if (!user) return;
-    if (await overTokenLimit(db, user.id)) back("limite");
+    if (await overTokenLimit(db, user.id)) backTo(projectId, "limite");
     const { data: b } = await db.from("brain_profile").select("offer, audience, brand_voice, competitors, goals").eq("project_id", projectId).maybeSingle();
     const { data: ds } = await db.from("brain_docs").select("title, summary").eq("project_id", projectId).not("summary", "is", null).limit(8);
-    if (!b || !FIELDS.some(([k]) => b[k]?.trim())) back("vacio");
+    if (!b || !FIELDS.some(([k]) => b[k]?.trim())) backTo(projectId, "vacio");
     const src = FIELDS.map(([k, l]) => `${l}: ${b![k]?.trim() || "(vacío)"}`).join("\n") +
       (ds?.length ? "\n\nDocumentos:\n" + ds.map((d) => `${d.title}: ${d.summary}`).join("\n") : "");
     const anthropic = new Anthropic();
@@ -135,7 +137,7 @@ ${text.slice(0, 30000)}` }],
       const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
       if (j && typeof j.categorias === "object") graph = j;
     } catch {}
-    if (!graph) back("resumen");
+    if (!graph) backTo(projectId, "resumen");
     await db.from("brain_profile").update({ graph, graph_at: new Date().toISOString() }).eq("project_id", projectId);
     revalidatePath(`/p/${projectId}/brain`);
   }
