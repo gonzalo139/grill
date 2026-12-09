@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TASKS } from "@/lib/tasks";
-import { FORMATS, NETWORKS, STATUSES, fmtWhen, toLocalInput } from "@/lib/cola";
+import { FORMATS, NETWORKS, STATUSES, TZ, fmtWhen, toLocalInput } from "@/lib/cola";
 import { ProjectNav } from "@/components/project-nav";
 import { ConfirmButton } from "@/components/confirm-button";
 import { addItem, importRun, prepareItem, removeItem, saveItem, setStatus } from "./actions";
@@ -21,7 +21,7 @@ const NEXT: Record<string, { to: string; text: string }[]> = {
   publicada: [{ to: "aprobada", text: "Reabrir" }],
 };
 
-export default async function Cola({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ e?: string; ok?: string }> }) {
+export default async function Cola({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ e?: string; ok?: string; m?: string }> }) {
   const { projectId } = await params;
   const sp = await searchParams;
   const db = await supabaseServer();
@@ -36,6 +36,17 @@ export default async function Cola({ params, searchParams }: { params: Promise<{
   const urlOf = new Map((creatives ?? []).map((c) => [c.id, (signed ?? []).find((s) => s.path === c.path)?.signedUrl ?? ""]));
   const now = Date.now();
   const due = (items ?? []).filter((i) => i.status === "aprobada" && i.scheduled_at && new Date(i.scheduled_at).getTime() <= now);
+  // Calendario mensual (hora de Argentina)
+  const today = new Date(now - 3 * 3600_000);
+  const ym = /^d{4}-(0[1-9]|1[0-2])$/.test(sp.m ?? "") ? sp.m! : today.toISOString().slice(0, 7);
+  const [cy, cm] = ym.split("-").map(Number);
+  const first = new Date(Date.UTC(cy, cm - 1, 1)), daysIn = new Date(Date.UTC(cy, cm, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7; // semana desde el lunes
+  const shift = (d: number) => { const x = new Date(Date.UTC(cy, cm - 1 + d, 1)); return x.toISOString().slice(0, 7); };
+  const byDay = new Map<string, typeof items>();
+  for (const i of items ?? []) if (i.scheduled_at) { const k = new Date(new Date(i.scheduled_at).getTime() - 3 * 3600_000).toISOString().slice(0, 10); byDay.set(k, [...(byDay.get(k) ?? []), i]); }
+  const todayKey = today.toISOString().slice(0, 10);
+  const chip: Record<string, string> = { borrador: "bg-stone-100 text-stone-700", lista: "bg-sky-100 text-sky-800", aprobada: "bg-brand-100 text-brand-800", publicada: "bg-green-100 text-green-800" };
   const taskName = (id: string) => TASKS.find((t) => t.id === id)?.name ?? id;
 
   return (
@@ -83,6 +94,31 @@ export default async function Cola({ params, searchParams }: { params: Promise<{
           </details>
         </div>
 
+        <section className="space-y-2" aria-labelledby="h-cal">
+          <div className="flex items-center justify-between">
+            <h2 id="h-cal" className="text-lg font-semibold capitalize">{first.toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "UTC" })}</h2>
+            <nav aria-label="Mes" className="flex gap-1">
+              <a href={`?m=${shift(-1)}`} className="btn-secondary btn-sm">← Anterior</a>
+              <a href="?" className="btn-secondary btn-sm">Hoy</a>
+              <a href={`?m=${shift(1)}`} className="btn-secondary btn-sm">Siguiente →</a>
+            </nav>
+          </div>
+          <div className="overflow-x-auto"><div className="grid min-w-[640px] grid-cols-7 gap-px rounded-xl border border-stone-200 bg-stone-200 text-xs">
+            {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d) => <div key={d} className="bg-stone-50 p-1.5 text-center font-medium text-stone-500">{d}</div>)}
+            {Array.from({ length: lead }, (_, k) => <div key={"b" + k} className="min-h-20 bg-stone-50" />)}
+            {Array.from({ length: daysIn }, (_, k) => {
+              const key = `${ym}-${String(k + 1).padStart(2, "0")}`, day = byDay.get(key) ?? [];
+              return (
+                <div key={key} className={`min-h-20 space-y-1 bg-white p-1.5 ${key === todayKey ? "ring-2 ring-inset ring-brand-400" : ""}`}>
+                  <span className={key === todayKey ? "font-bold text-brand-700" : "text-stone-500"}>{k + 1}</span>
+                  {day.map((i) => <a key={i.id} href={`#i-${i.id}`} title={`${i.title} · ${label(STATUSES, i.status)}`} className={`block truncate rounded px-1 py-0.5 ${chip[i.status]}`}>{new Date(i.scheduled_at!).toLocaleTimeString("es-AR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })} {i.title}</a>)}
+                </div>
+              );
+            })}
+          </div></div>
+          <p className="muted">Gris: borrador · Celeste: lista · Violeta: aprobada · Verde: publicada. Solo aparecen las piezas con fecha.</p>
+        </section>
+
         {STATUSES.map((s) => {
           const list = (items ?? []).filter((i) => i.status === s.id);
           return (
@@ -94,7 +130,7 @@ export default async function Cola({ params, searchParams }: { params: Promise<{
                   const overdue = i.status === "aprobada" && i.scheduled_at && new Date(i.scheduled_at).getTime() <= now;
                   const img = i.creative_id ? urlOf.get(i.creative_id) : "";
                   return (
-                    <li key={i.id} className="card p-3">
+                    <li key={i.id} id={`i-${i.id}`} className="card scroll-mt-20 p-3">
                       <details>
                         <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
                           {img && <img src={img} alt="" className="h-10 w-10 rounded object-cover" />}
