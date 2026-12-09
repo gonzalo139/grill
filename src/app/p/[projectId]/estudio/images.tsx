@@ -27,7 +27,7 @@ export function ImageMaker({ projectId, remaining, max }: { projectId: string; r
     <form onSubmit={go} className="card space-y-4 p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Crear una imagen</h2>
-        <span className="muted">Te quedan {remaining} de {max} este mes</span>
+        <span className="muted">Te quedan {remaining} de {max} créditos este mes (1 por imagen)</span>
       </div>
       <label className="block">
         <span className="label">¿Qué imagen querés?</span>

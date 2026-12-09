@@ -3,8 +3,8 @@ import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CHEAP_MODEL } from "@/lib/agents";
 import { brainContext } from "@/lib/brain";
-import { PLANS } from "@/lib/plans";
-import { addUsage, emptyUsage, monthUsage, overTokenLimit, recordUsage } from "@/lib/usage";
+import { monthCredits } from "@/lib/credits";
+import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 import { ASPECTS, GeminiError, IMAGE_MODEL, generateImage, geminiConfigured } from "@/lib/gemini";
 
 export const maxDuration = 120;
@@ -34,12 +34,9 @@ export async function POST(req: Request) {
   const { data: project } = await db.from("projects").select("id").eq("id", projectId).maybeSingle();
   if (!project) return Response.json({ error: "Proyecto no encontrado" }, { status: 404 });
 
-  // Cupo mensual de imágenes según el plan
-  const plan = (await monthUsage(db, user.id)).plan;
-  const since = new Date(); since.setDate(1); since.setHours(0, 0, 0, 0);
-  const { data: used } = await db.from("usage_events").select("amount").eq("user_id", user.id).eq("kind", "credits").gte("created_at", since.toISOString()).limit(5000);
-  const count = (used ?? []).reduce((s, r) => s + r.amount, 0), max = PLANS[plan].credits;
-  if (count >= max) return Response.json({ error: `Llegaste al límite de ${max} imágenes de este mes en tu plan.` }, { status: 402 });
+  // Cupo mensual de créditos (imágenes y video) según el plan
+  const cr = await monthCredits(db, user.id);
+  if (cr.remaining < 1) return Response.json({ error: `Llegaste al límite de ${cr.max} créditos de este mes en tu plan.` }, { status: 402 });
 
   // Dante mejora la descripción con el Cerebro (si hay cupo de texto; si no, se usa la idea tal cual)
   let finalPrompt = prompt;
@@ -69,5 +66,5 @@ export async function POST(req: Request) {
   if (up.error) return Response.json({ error: "La imagen se generó pero no se pudo guardar. Probá de nuevo." }, { status: 500 });
   const { data: row } = await db.from("creatives").insert({ project_id: projectId, prompt, final_prompt: finalPrompt === prompt ? null : finalPrompt, aspect, model: img.model || IMAGE_MODEL(), path, mime: img.mime }).select("id").single();
   await db.from("usage_events").insert({ user_id: user.id, project_id: projectId, kind: "credits", amount: 1 });
-  return Response.json({ id: row?.id, remaining: Math.max(0, max - count - 1) });
+  return Response.json({ id: row?.id, remaining: cr.remaining - 1 });
 }

@@ -29,10 +29,11 @@ export default async function Cola({ params, searchParams }: { params: Promise<{
   if (!project) notFound();
   const [{ data: items }, { data: creatives }, { data: runs }] = await Promise.all([
     db.from("content_items").select("*").eq("project_id", projectId).order("scheduled_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(300),
-    db.from("creatives").select("id, prompt, path").eq("project_id", projectId).order("created_at", { ascending: false }).limit(40),
+    db.from("creatives").select("id, kind, prompt, path").eq("project_id", projectId).order("created_at", { ascending: false }).limit(40),
     db.from("task_runs").select("id, task_id, created_at").eq("project_id", projectId).in("task_id", IMPORTABLE).order("created_at", { ascending: false }).limit(15),
   ]);
   const { data: signed } = creatives?.length ? await db.storage.from("creativos").createSignedUrls(creatives.map((c) => c.path), 3600) : { data: [] };
+  const kindOf = new Map((creatives ?? []).map((c) => [c.id, c.kind]));
   const urlOf = new Map((creatives ?? []).map((c) => [c.id, (signed ?? []).find((s) => s.path === c.path)?.signedUrl ?? ""]));
   const now = Date.now();
   const due = (items ?? []).filter((i) => i.status === "aprobada" && i.scheduled_at && new Date(i.scheduled_at).getTime() <= now);
@@ -133,7 +134,7 @@ export default async function Cola({ params, searchParams }: { params: Promise<{
                     <li key={i.id} id={`i-${i.id}`} className="card scroll-mt-20 p-3">
                       <details>
                         <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
-                          {img && <img src={img} alt="" className="h-10 w-10 rounded object-cover" />}
+                          {img && (kindOf.get(i.creative_id!) === "video" ? <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded bg-stone-800 text-white">▶</span> : <img src={img} alt="" className="h-10 w-10 rounded object-cover" />)}
                           <span className="font-medium">{i.title}</span>
                           <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">{label(NETWORKS, i.network)} · {label(FORMATS, i.format)}</span>
                           <span className={`ml-auto text-xs ${overdue ? "font-semibold text-amber-700" : "text-stone-500"}`}>{i.status === "publicada" ? `Publicada ${fmtWhen(i.published_at)}` : fmtWhen(i.scheduled_at)}</span>
@@ -149,9 +150,9 @@ export default async function Cola({ params, searchParams }: { params: Promise<{
                           <label className="block"><span className="label">Texto de la publicación</span><textarea name="caption" defaultValue={i.caption} rows={6} maxLength={3000} className="input mt-1" /></label>
                           <label className="block"><span className="label">Hashtags</span><input name="hashtags" defaultValue={i.hashtags} maxLength={500} className="input mt-1" /></label>
                           <label className="block"><span className="label">Notas (guion, mejor horario, qué falta)</span><textarea name="notes" defaultValue={i.notes} rows={3} maxLength={1500} className="input mt-1" /></label>
-                          <label className="block"><span className="label">Imagen de Estudio</span>
-                            <select name="creative_id" defaultValue={i.creative_id ?? ""} className="input mt-1"><option value="">Sin imagen</option>{creatives?.map((c) => <option key={c.id} value={c.id}>{c.prompt.slice(0, 70)}</option>)}</select></label>
-                          {img && <a href={img} download className="inline-block text-sm font-medium text-brand-700 underline">Descargar la imagen</a>}
+                          <label className="block"><span className="label">Imagen o video de Estudio</span>
+                            <select name="creative_id" defaultValue={i.creative_id ?? ""} className="input mt-1"><option value="">Sin imagen</option>{creatives?.map((c) => <option key={c.id} value={c.id}>{c.kind === "video" ? "▶ " : ""}{c.prompt.slice(0, 70)}</option>)}</select></label>
+                          {img && <a href={img} download className="inline-block text-sm font-medium text-brand-700 underline">Descargar {kindOf.get(i.creative_id!) === "video" ? "el video" : "la imagen"}</a>}
                           <div><button className="btn-secondary btn-sm">Guardar cambios</button></div>
                         </form>
                         <div className="mt-3 flex flex-wrap gap-2 border-t border-stone-100 pt-3">
