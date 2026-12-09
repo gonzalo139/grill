@@ -15,7 +15,7 @@ export default async function PlanPage() {
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/login");
   const u = await monthUsage(db, user.id);
-  const { count } = await db.from("projects").select("id", { count: "exact", head: true });
+  const { count } = await db.from("projects").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
   const plan = PLANS[u.plan];
   const pct = Math.min(100, Math.round((u.costUsd / u.budgetUsd) * 100));
   const over = u.costUsd >= u.budgetUsd;
