@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AGENTS } from "@/lib/agents";
 import { TASKS, getTask } from "@/lib/tasks";
+import { MISSIONS } from "@/lib/missions/templates";
 import { ProjectNav } from "@/components/project-nav";
 import { Avatar } from "@/components/avatar";
 import { ResultCard } from "@/components/result-card";
@@ -12,6 +13,7 @@ import { getProvider } from "@/lib/mcp/providers";
 const runName = (taskId: string) => {
   const t = getTask(taskId);
   if (t) return t.name;
+  if (taskId.startsWith("mision-")) return `Misión · ${MISSIONS.find((m) => m.id === taskId.slice(7))?.name ?? taskId.slice(7)}`;
   if (!taskId.startsWith("mcp-")) return taskId;
   const p = getProvider(taskId.slice(4));
   return `Estudio · ${p?.name ?? taskId.slice(4)}`;

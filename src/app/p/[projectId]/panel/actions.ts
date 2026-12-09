@@ -8,7 +8,8 @@ import { brainContext } from "@/lib/brain";
 import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 import { getAdsProvider } from "@/lib/ads/providers";
 import { fetchReport } from "@/lib/ads/store";
-import { AdsApiError, derived, type Report } from "@/lib/ads/types";
+import { AdsApiError, type Report } from "@/lib/ads/types";
+import { compactReport } from "@/lib/ads/summary";
 
 const DAYS = [7, 30, 90];
 const FRESH_MS = 60_000; // no se vuelve a consultar la plataforma si hay datos de hace menos de 1 minuto
@@ -61,15 +62,6 @@ Reglas:
 CONTEXTO DEL NEGOCIO:
 ${brain}`;
 
-const round = (n: number | null, d = 2) => (n === null ? null : Math.round(n * 10 ** d) / 10 ** d);
-function compact(r: Report) {
-  const dv = (t: Report["totals"]) => { const x = derived(t); return { ...t, ctr: round(x.ctr, 4), cpc: round(x.cpc), cpm: round(x.cpm), cpa: round(x.cpa) }; };
-  return {
-    plataforma: getAdsProvider(r.provider)?.name, cuenta: r.accountName, moneda: r.currency, periodo: r.range,
-    totales: dv(r.totals), periodo_anterior: r.prevTotals ? dv(r.prevTotals) : null,
-    campanas: r.campaigns.slice(0, 15).map((c) => ({ nombre: c.name, ...dv(c) })),
-  };
-}
 
 /** Dante analiza una instantánea ya guardada. Consume tokens (cuentan para el plan). */
 export async function analyzePanel(form: FormData) {
@@ -87,7 +79,7 @@ export async function analyzePanel(form: FormData) {
     const res = await new Anthropic().messages.create({
       model: DEFAULT_MODEL, max_tokens: 3000, output_config: { effort: "low" },
       system: SYSTEM(await brainContext(db, projectId)),
-      messages: [{ role: "user", content: `Reporte:\n${JSON.stringify(compact(snap.data as Report))}` }],
+      messages: [{ role: "user", content: `Reporte:\n${JSON.stringify(compactReport(snap.data as Report))}` }],
     });
     const usage = emptyUsage(); addUsage(usage, res.usage);
     await recordUsage(db, { userId: user.id, projectId, model: DEFAULT_MODEL, usage });
