@@ -23,6 +23,7 @@ export function ProjectNav({ projectId, name, active }: { projectId: string; nam
             {l.label}
           </Link>
         ))}
+        <Link href="/plan" className="rounded-lg px-3 py-1.5 font-medium text-stone-500 transition-colors hover:bg-stone-100">Mi plan</Link>
       </nav>
     </header>
   );

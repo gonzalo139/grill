@@ -61,8 +61,8 @@ Tareas de esta fase:
 ## 6. Fase 5 — Producto y cobro
 
 - [ ] Onboarding guiado: Cerebro → primera tarea.
-- [ ] Planes y pagos (decisión pendiente: moneda, mensual/anual, niveles, pasarela). Ya existen `plans.ts` y el límite de tokens como base.
-- [ ] Página "Mi plan" con consumo del mes y aviso útil al llegar al límite.
+- [ ] Planes y pagos (decisión pendiente: moneda, mensual/anual, niveles, pasarela). Hecho: límite por costo real de la API (`pricing.ts` + `plans.ts` budgetUsd). Falta fijar precios y pasarela.
+- [x] Página "Mi plan" (/plan) con consumo del mes y aviso al llegar al límite.
 
 ## 7. Fase 6 — Funciones grandes (a largo plazo)
 

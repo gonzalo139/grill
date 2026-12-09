@@ -49,7 +49,10 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     <main className="page">
       <header className="flex items-center justify-between">
         <span className="flex items-center gap-3"><Logo size={32} /><h1 className="h1">Tus proyectos</h1></span>
-        <form action={signOut}><button className="btn-secondary btn-sm">Salir</button></form>
+        <span className="flex gap-2">
+          <Link href="/plan" className="btn-secondary btn-sm">Mi plan</Link>
+          <form action={signOut}><button className="btn-secondary btn-sm">Salir</button></form>
+        </span>
       </header>
       {error === "limit" && <p role="alert" className="alert-error">Llegaste al límite de proyectos de tu plan.</p>}
       <form action={createProject} className="card flex gap-2 p-3">

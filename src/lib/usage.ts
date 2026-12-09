@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLANS, type PlanId } from "./plans";
+import { costUsd } from "./pricing";
 
 export type Usage = { input: number; output: number; cacheWrite: number; cacheRead: number };
 export const emptyUsage = (): Usage => ({ input: 0, output: 0, cacheWrite: 0, cacheRead: 0 });
@@ -17,14 +18,34 @@ export function addUsage(u: Usage, api: ApiUsage) {
   u.cacheRead += api.cache_read_input_tokens ?? 0;
 }
 
-/** true si el usuario ya consumió el tope mensual de tokens de su plan. */
-export async function overTokenLimit(db: SupabaseClient, userId: string) {
+export type MonthUsage = {
+  plan: PlanId; budgetUsd: number; costUsd: number; tokens: number;
+  byModel: Record<string, { costUsd: number; tokens: number }>;
+};
+
+/** Consumo del mes en curso: costo real (USD) y tokens, total y por modelo, junto con el tope del plan. */
+export async function monthUsage(db: SupabaseClient, userId: string): Promise<MonthUsage> {
   const { data: profile } = await db.from("profiles").select("plan").eq("id", userId).single();
-  const limit = PLANS[(profile?.plan ?? "free") as PlanId].tokens;
+  const plan = (profile?.plan && profile.plan in PLANS ? profile.plan : "free") as PlanId;
   const since = new Date(); since.setDate(1); since.setHours(0, 0, 0, 0);
-  const { data: rows } = await db.from("usage_events").select("amount")
-    .eq("user_id", userId).eq("kind", "tokens").gte("created_at", since.toISOString());
-  return (rows ?? []).reduce((s, r) => s + r.amount, 0) >= limit;
+  const { data: rows } = await db.from("usage_events")
+    .select("model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens")
+    .eq("user_id", userId).eq("kind", "tokens").gte("created_at", since.toISOString()).limit(10000);
+  const out: MonthUsage = { plan, budgetUsd: PLANS[plan].budgetUsd, costUsd: 0, tokens: 0, byModel: {} };
+  for (const r of rows ?? []) {
+    const t = { input: r.input_tokens ?? 0, output: r.output_tokens ?? 0, cacheWrite: r.cache_write_tokens ?? 0, cacheRead: r.cache_read_tokens ?? 0 };
+    const c = costUsd(r.model, t), n = t.input + t.output + t.cacheWrite + t.cacheRead;
+    out.costUsd += c; out.tokens += n;
+    const m = (out.byModel[r.model ?? "otro"] ??= { costUsd: 0, tokens: 0 });
+    m.costUsd += c; m.tokens += n;
+  }
+  return out;
+}
+
+/** true si el usuario ya consumió el tope mensual (en costo real) de su plan. */
+export async function overTokenLimit(db: SupabaseClient, userId: string) {
+  const u = await monthUsage(db, userId);
+  return u.costUsd >= u.budgetUsd;
 }
 
 export async function recordUsage(
