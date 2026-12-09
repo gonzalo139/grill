@@ -6,12 +6,12 @@ const LINKS = [
   { key: "tareas", label: "Tareas", href: (id: string) => `/p/${id}/tareas` },
   { key: "flujos", label: "Flujos", href: (id: string) => `/p/${id}/flujos` },
   { key: "estudio", label: "Estudio", href: (id: string) => `/p/${id}/estudio` },
-  { key: "reportes", label: "Reportes", href: (id: string) => `/p/${id}/reportes` },
+  { key: "panel", label: "Panel", href: (id: string) => `/p/${id}/panel` },
   { key: "biblioteca", label: "Biblioteca", href: (id: string) => `/p/${id}/biblioteca` },
   { key: "cerebro", label: "Cerebro", href: (id: string) => `/p/${id}/brain` },
 ] as const;
 
-export function ProjectNav({ projectId, name, active }: { projectId: string; name: string; active: "chat" | "tareas" | "flujos" | "estudio" | "reportes" | "biblioteca" | "cerebro" }) {
+export function ProjectNav({ projectId, name, active }: { projectId: string; name: string; active: "chat" | "tareas" | "flujos" | "estudio" | "panel" | "biblioteca" | "cerebro" }) {
   return (
     <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 bg-white/90 px-4 py-2.5 backdrop-blur">
       <Link href="/projects" className="flex items-center gap-2" aria-label="Volver a tus proyectos">

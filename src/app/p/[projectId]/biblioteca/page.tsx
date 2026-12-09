@@ -14,7 +14,7 @@ const runName = (taskId: string) => {
   if (t) return t.name;
   if (!taskId.startsWith("mcp-")) return taskId;
   const p = getProvider(taskId.slice(4));
-  return `${p?.kind === "reports" ? "Reporte" : "Estudio"} · ${p?.name ?? taskId.slice(4)}`;
+  return `Estudio · ${p?.name ?? taskId.slice(4)}`;
 };
 
 const LIMIT = 60;
