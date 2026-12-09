@@ -58,7 +58,6 @@ ${await brainContext(db, projectId)}`;
       try {
         const stream = anthropic.messages.stream({
           model: CHEAP_MODEL, max_tokens: 2500,
-          cache_control: { type: "ephemeral" },
           output_config: { effort: "low" },
           system, messages,
         });

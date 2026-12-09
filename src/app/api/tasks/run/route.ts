@@ -70,7 +70,6 @@ export async function POST(req: Request) {
       try {
         const stream = anthropic.messages.stream({
           model, max_tokens: 8000,
-          cache_control: { type: "ephemeral" },
           output_config: { effort: "low" },
           system,
           messages: [{ role: "user", content: previous
