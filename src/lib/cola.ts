@@ -32,14 +32,17 @@ export const toLocalInput = (iso: string | null): string => {
 export const fmtWhen = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("es-AR", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Sin fecha";
 
-const oneOf = <T extends readonly { id: string }[]>(list: T, fallback: string) => z.string().transform((v) => (list.some((x) => x.id === v.toLowerCase()) ? v.toLowerCase() : fallback));
+const oneOf = <T extends readonly { id: string; label: string }[]>(list: T, fallback: string) => z.string().transform((v) => {
+  const t = v.toLowerCase();
+  return list.find((x) => x.id === t)?.id ?? list.find((x) => t.includes(x.id) || t.includes(x.label.toLowerCase().split(" ")[0]))?.id ?? fallback; // "Carrusel (6 láminas)" -> carrusel
+});
 
 /** Pieza propuesta por Noa al armar la cola desde un calendario o una lista de ideas. */
 /** El modelo a veces entrega listas donde esperamos texto (p. ej. hashtags): se unen. */
-const txt = (max: number) => z.preprocess((v) => (Array.isArray(v) ? v.join(" ") : v), z.string().trim().max(max)).optional().default("");
+const txt = (max: number) => z.preprocess((v) => (Array.isArray(v) ? v.join(" ") : v), z.string().transform((x) => x.trim().slice(0, max))).optional().default("");
 
 export const PlanItem = z.object({
-  title: z.string().trim().min(1).max(120),
+  title: z.string().transform((x) => x.trim().slice(0, 120)).pipe(z.string().min(1)),
   network: oneOf(NETWORKS, "instagram").optional().default("instagram"),
   format: oneOf(FORMATS, "post").optional().default("post"),
   caption: txt(3000),
@@ -52,7 +55,13 @@ export const Plan = z.object({ items: z.array(PlanItem).min(1).max(20) });
 export function parsePlan(text: string) {
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return null;
-  try { const r = Plan.safeParse(JSON.parse(m[0])); return r.success ? r.data.items : null; } catch { return null; }
+  try {
+    const raw = JSON.parse(m[0]);
+    if (!Array.isArray(raw?.items)) return null;
+    // Pieza por pieza: una mal formada no tira abajo las demás
+    const items = (raw.items as unknown[]).slice(0, 20).flatMap((i) => { const r = PlanItem.safeParse(i); return r.success ? [r.data] : []; });
+    return items.length ? items : null;
+  } catch { return null; }
 }
 
 export const Prepared = z.object({
