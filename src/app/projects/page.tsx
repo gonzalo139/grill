@@ -5,6 +5,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { signOut } from "../login/actions";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Logo } from "@/components/avatar";
 
 async function createProject(form: FormData) {
   "use server";
@@ -45,37 +46,39 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const db = await supabaseServer();
   const { data: projects } = await db.from("projects").select("id, name").order("created_at", { ascending: false });
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-4">
+    <main className="page">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Tus proyectos</h1>
-        <form action={signOut}><button className="text-sm underline">Salir</button></form>
+        <span className="flex items-center gap-3"><Logo size={32} /><h1 className="h1">Tus proyectos</h1></span>
+        <form action={signOut}><button className="btn-secondary btn-sm">Salir</button></form>
       </header>
-      {error === "limit" && <p className="text-red-600">Llegaste al límite de proyectos de tu plan.</p>}
-      <form action={createProject} className="flex gap-2">
-        <input name="name" required placeholder="Nombre del proyecto" className="flex-1 rounded border p-2" />
-        <button className="rounded bg-black px-4 text-white">Crear</button>
+      {error === "limit" && <p role="alert" className="alert-error">Llegaste al límite de proyectos de tu plan.</p>}
+      <form action={createProject} className="card flex gap-2 p-3">
+        <input name="name" required placeholder="Nombre del nuevo proyecto" className="input flex-1" />
+        <button className="btn-primary">Crear proyecto</button>
       </form>
-      <ul className="space-y-2">
+      {!projects?.length && <p className="muted text-center">Todavía no tienes proyectos. Crea el primero para armar su Cerebro.</p>}
+      <ul className="space-y-3">
         {projects?.map((p) => (
-          <li key={p.id} className="space-y-2 rounded border p-3">
-            <div className="flex items-center justify-between">
-              <span className="font-medium">{p.name}</span>
-              <span className="flex gap-3 text-sm">
-                <Link href={`/p/${p.id}`} className="underline">Chat</Link>
-                <Link href={`/p/${p.id}/tareas`} className="underline">Tareas</Link>
-                <Link href={`/p/${p.id}/brain`} className="underline">Cerebro</Link>
+          <li key={p.id} className="card space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-lg font-semibold">{p.name}</span>
+              <span className="flex gap-2">
+                <Link href={`/p/${p.id}`} className="btn-primary btn-sm">Chat</Link>
+                <Link href={`/p/${p.id}/tareas`} className="btn-secondary btn-sm">Tareas</Link>
+                <Link href={`/p/${p.id}/flujos`} className="btn-secondary btn-sm">Flujos</Link>
+                <Link href={`/p/${p.id}/brain`} className="btn-secondary btn-sm">Cerebro</Link>
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-3">
               <form action={renameProject} className="flex gap-2">
                 <input type="hidden" name="id" value={p.id} />
-                <input name="name" defaultValue={p.name} required className="rounded border px-2 py-1" />
-                <button className="rounded border px-2 py-1">Renombrar</button>
+                <input name="name" defaultValue={p.name} required className="input !w-48 !py-1.5" />
+                <button className="btn-secondary btn-sm">Renombrar</button>
               </form>
               <form action={deleteProject}>
                 <input type="hidden" name="id" value={p.id} />
                 <ConfirmButton message={`¿Borrar "${p.name}"? Se eliminan su Cerebro, conversaciones y resultados. No se puede deshacer.`}
-                  className="rounded border border-red-300 px-2 py-1 text-red-700">Borrar</ConfirmButton>
+                  className="btn-danger btn-sm">Borrar</ConfirmButton>
               </form>
             </div>
           </li>

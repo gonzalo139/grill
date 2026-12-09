@@ -19,11 +19,11 @@ export default async function TaskPage({ params }: { params: Promise<{ projectId
   return (
     <div>
       <ProjectNav projectId={projectId} name={project.name} active="tareas" />
-      <main className="mx-auto max-w-3xl space-y-4 p-4">
-        <Link href={`/p/${projectId}/tareas`} className="text-sm underline">← Tareas</Link>
+      <main className="page">
+        <Link href={`/p/${projectId}/tareas`} className="muted hover:text-brand-600">← Tareas</Link>
         <div>
-          <h1 className="text-2xl font-bold">{task.name}</h1>
-          <p className="text-sm text-gray-500">{task.description}</p>
+          <h1 className="h1">{task.name}</h1>
+          <p className="muted mt-1">{task.description}</p>
         </div>
         <TaskHelp projectId={projectId} taskId={task.id} />
         <TaskRunner projectId={projectId} taskId={task.id} fields={task.fields}

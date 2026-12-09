@@ -45,35 +45,35 @@ export function TaskRunner({ projectId, taskId, fields, pastRuns, workflow }: {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={run} className="space-y-4">
+      <form onSubmit={run} className="card space-y-4 p-5">
         {fields.map((f) => (
           <label key={f.key} className="block">
-            <span className="text-sm font-medium">{f.label}{f.optional && <span className="font-normal text-gray-500"> (opcional)</span>}</span>
+            <span className="label">{f.label}{f.optional && <span className="font-normal text-stone-500"> (opcional)</span>}</span>
             {f.type === "textarea" ? (
               <textarea rows={3} value={values[f.key]} onChange={(e) => set(f.key, e.target.value)} placeholder={f.placeholder}
-                required={!f.optional} className="mt-1 w-full rounded border p-2" />
+                required={!f.optional} className="input mt-1" />
             ) : f.type === "select" ? (
-              <select value={values[f.key]} onChange={(e) => set(f.key, e.target.value)} className="mt-1 w-full rounded border p-2">
+              <select value={values[f.key]} onChange={(e) => set(f.key, e.target.value)} className="input mt-1">
                 {f.options!.map((o) => <option key={o}>{o}</option>)}
               </select>
             ) : (
               <input value={values[f.key]} onChange={(e) => set(f.key, e.target.value)} placeholder={f.placeholder}
-                required={!f.optional} className="mt-1 w-full rounded border p-2" />
+                required={!f.optional} className="input mt-1" />
             )}
           </label>
         ))}
-        <button disabled={busy} className="rounded bg-black px-4 py-2 text-white disabled:opacity-50">
+        <button disabled={busy} className="btn-primary">
           {busy ? "Generando…" : "Generar"}
         </button>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="alert-error">{error}</p>}
       </form>
 
       {output && (
-        <section className="space-y-2 rounded border p-4">
+        <section className="card space-y-2 p-5">
           <div className="flex justify-end">
             <button type="button" disabled={busy}
               onClick={async () => { await navigator.clipboard.writeText(output); setCopied(true); }}
-              className="rounded border px-3 py-1 text-sm disabled:opacity-50">{copied ? "Copiado" : "Copiar"}</button>
+              className="btn-secondary btn-sm">{copied ? "Copiado" : "Copiar"}</button>
           </div>
           <Markdown>{output}</Markdown>
         </section>
@@ -81,10 +81,10 @@ export function TaskRunner({ projectId, taskId, fields, pastRuns, workflow }: {
 
       {pastRuns.length > 0 && (
         <section className="space-y-2">
-          <h2 className="font-semibold">Resultados anteriores</h2>
+          <h2 className="text-sm font-semibold text-stone-800">Resultados anteriores</h2>
           {pastRuns.map((r) => (
-            <details key={r.id} className="rounded border p-3">
-              <summary className="cursor-pointer text-sm">{new Date(r.createdAt).toLocaleString("es")}</summary>
+            <details key={r.id} className="card p-3">
+              <summary className="cursor-pointer text-sm text-stone-600">{new Date(r.createdAt).toLocaleString("es")}</summary>
               <div className="mt-3"><Markdown>{r.output}</Markdown></div>
             </details>
           ))}

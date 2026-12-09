@@ -37,35 +37,35 @@ export default async function FlowPage({ params, searchParams }: {
   return (
     <div>
       <ProjectNav projectId={projectId} name={project.name} active="flujos" />
-      <main className="mx-auto max-w-3xl space-y-5 p-4">
-        <Link href={`/p/${projectId}/flujos`} className="text-sm underline">← Flujos</Link>
+      <main className="page">
+        <Link href={`/p/${projectId}/flujos`} className="muted hover:text-brand-600">← Flujos</Link>
         <div>
-          <h1 className="text-2xl font-bold">{wf.name}</h1>
-          <p className="text-sm text-gray-500">{finished ? "Flujo terminado." : `Paso ${current + 1} de ${wf.steps.length}`}</p>
+          <h1 className="h1">{wf.name}</h1>
+          <p className="muted mt-1">{finished ? "Flujo terminado." : `Paso ${current + 1} de ${wf.steps.length}`}</p>
         </div>
 
         <ol className="flex flex-wrap gap-2 text-xs">
           {wf.steps.map((s, i) => (
-            <li key={i} className={`rounded px-2 py-1 ${done.has(i) ? "bg-green-100" : i === current && !finished ? "bg-black text-white" : "bg-gray-100"}`}>
+            <li key={i} className={`rounded-full px-3 py-1 font-medium ${done.has(i) ? "bg-green-100 text-green-800" : i === current && !finished ? "bg-brand-600 text-white" : "bg-stone-100 text-stone-600"}`}>
               {i + 1}. {getTask(s.taskId)?.name}
             </li>
           ))}
         </ol>
 
         {!finished && (
-          <section className="space-y-4 rounded border p-4">
+          <section className="card space-y-4 p-5">
             <div>
-              <h2 className="text-lg font-semibold">Paso {current + 1}: {task.name}</h2>
-              <p className="text-sm text-gray-500">{wf.steps[current].why}. {current > 0 && "Usa los resultados de los pasos anteriores."}</p>
+              <h2 className="text-lg font-semibold tracking-tight">Paso {current + 1}: {task.name}</h2>
+              <p className="muted mt-0.5">{wf.steps[current].why}. {current > 0 && "Usa los resultados de los pasos anteriores."}</p>
             </div>
             <TaskHelp projectId={projectId} taskId={task.id} />
             <TaskRunner key={current} projectId={projectId} taskId={task.id} fields={task.fields} pastRuns={[]}
               workflow={{ runId: run, step: current }} />
           </section>
         )}
-        {done.size > 0 && <h2 className="pt-2 text-sm font-semibold text-gray-600">Resultados de los pasos hechos</h2>}
+        {done.size > 0 && <h2 className="pt-2 text-sm font-semibold text-stone-800">Resultados de los pasos hechos</h2>}
         {wf.steps.map((s, i) => done.has(i) && (
-          <details key={i} open={i === (finished ? wf.steps.length - 1 : current - 1)} className="rounded border p-3">
+          <details key={i} open={i === (finished ? wf.steps.length - 1 : current - 1)} className="card p-4">
             <summary className="cursor-pointer text-sm font-medium">Paso {i + 1}: {getTask(s.taskId)?.name}</summary>
             <div className="mt-3"><Markdown>{done.get(i)!}</Markdown></div>
           </details>

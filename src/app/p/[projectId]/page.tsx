@@ -39,20 +39,20 @@ export default async function ChatPage({ params, searchParams }: {
     <div className="flex h-screen flex-col">
       <ProjectNav projectId={projectId} name={project.name} active="chat" />
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 flex-col gap-1 overflow-y-auto border-r p-3 md:flex">
-          <Link href={`/p/${projectId}`} className="mb-2 rounded bg-black px-3 py-2 text-center text-sm text-white">+ Nueva conversación</Link>
+        <aside className="hidden w-64 shrink-0 flex-col gap-1 overflow-y-auto border-r border-stone-200 bg-white p-3 md:flex">
+          <Link href={`/p/${projectId}`} className="btn-primary mb-2">+ Nueva conversación</Link>
           {convs?.map((cv) => (
             <Link key={cv.id} href={`/p/${projectId}?c=${cv.id}`}
-              className={`rounded px-3 py-2 text-sm ${cv.id === current?.id ? "bg-gray-200" : "hover:bg-gray-100"}`}>
+              className={`rounded-lg px-3 py-2 text-sm transition-colors ${cv.id === current?.id ? "bg-brand-50 text-brand-900" : "hover:bg-stone-100"}`}>
               <span className="block truncate">{cv.title || "Conversación"}</span>
-              <span className="text-xs text-gray-500">{AGENTS.find((a) => a.id === cv.agent)?.name ?? "Brío"}</span>
+              <span className="text-xs text-stone-500">{AGENTS.find((a) => a.id === cv.agent)?.name ?? "Brío"}</span>
             </Link>
           ))}
-          {!convs?.length && <p className="px-1 text-sm text-gray-500">Todavía no hay conversaciones.</p>}
+          {!convs?.length && <p className="muted px-1">Todavía no hay conversaciones.</p>}
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {showDaily && (
-            <Link href={`/p/${projectId}?agent=lia`} className="m-3 mb-0 block rounded border border-dashed p-3 text-sm">
+            <Link href={`/p/${projectId}?agent=lia`} className="alert-info m-3 mb-0 block transition-colors hover:bg-amber-100">
               <span className="font-medium">Entrevista del día:</span>{" "}
               {gaps > 0 ? `al Cerebro le faltan ${gaps} de 5 datos. ` : "tu Cerebro está completo; puedes afinarlo. "}
               <span className="underline">Responde una pregunta con Alma</span> (1 minuto).

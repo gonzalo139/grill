@@ -47,7 +47,7 @@ export function BrainGraph({ graph, name }: { graph: Graph; name: string }) {
   });
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded border" role="img" aria-label={`Mapa de conceptos de ${name}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="card w-full text-stone-700" role="img" aria-label={`Mapa de conceptos de ${name}`}>
       {lines}
       <circle cx={cx} cy={cy} r={38} fill="#111" />
       <text x={cx} y={cy + 4} textAnchor="middle" fontSize={12} fill="#fff" fontWeight={700}>{name.length > 12 ? name.slice(0, 11) + "…" : name}</text>

@@ -21,10 +21,10 @@ export function StartFlow({ projectId, workflowId }: { projectId: string; workfl
 
   return (
     <div className="shrink-0 text-right">
-      <button onClick={start} disabled={busy} className="rounded bg-black px-3 py-1 text-sm text-white disabled:opacity-50">
+      <button onClick={start} disabled={busy} className="btn-primary btn-sm">
         {busy ? "Iniciando…" : "Empezar"}
       </button>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
 }

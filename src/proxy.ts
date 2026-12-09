@@ -18,7 +18,7 @@ export async function proxy(req: NextRequest) {
     },
   );
   const { data: { user } } = await supabase.auth.getUser();
-  const isPublic = req.nextUrl.pathname.startsWith("/login");
+  const isPublic = req.nextUrl.pathname === "/" || req.nextUrl.pathname.startsWith("/login");
   if (!user && !isPublic && !req.nextUrl.pathname.startsWith("/api")) {
     return NextResponse.redirect(new URL("/login", req.url));
   }

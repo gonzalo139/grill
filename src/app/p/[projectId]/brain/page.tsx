@@ -150,54 +150,54 @@ ${text.slice(0, 30000)}` }],
   return (
     <div>
     <ProjectNav projectId={projectId} name={project.name} active="cerebro" />
-    <main className="mx-auto max-w-2xl space-y-4 p-4">
-      <h1 className="text-2xl font-bold">Cerebro · {project.name}</h1>
-      <Link href={`/p/${projectId}?agent=lia`} className="block rounded border border-dashed p-3 text-sm">
+    <main className="page">
+      <h1 className="h1">Cerebro · {project.name}</h1>
+      <Link href={`/p/${projectId}?agent=lia`} className="alert-info block transition-colors hover:bg-amber-100">
         ¿No sabes qué poner? <span className="font-medium underline">Deja que Alma te entreviste</span> y complete el Cerebro por ti.
       </Link>
-      <form action={save} className="space-y-4">
+      <form action={save} className="card space-y-5 p-5">
         {FIELDS.map(([key, label, hint]) => (
           <label key={key} className="block">
-            <span className="font-medium">{label}</span>
-            <span className="block text-sm text-gray-500">{hint}</span>
-            <textarea name={key} rows={3} defaultValue={brain?.[key] ?? ""} className="mt-1 w-full rounded border p-2" />
+            <span className="label">{label}</span>
+            <span className="muted block">{hint}</span>
+            <textarea name={key} rows={3} defaultValue={brain?.[key] ?? ""} className="input mt-1" />
           </label>
         ))}
-        <button className="rounded bg-black px-4 py-2 text-white">Guardar y abrir chat</button>
+        <button className="btn-primary">Guardar y abrir chat</button>
       </form>
 
-      {e && ERRORS[e] && <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">{ERRORS[e]}</p>}
-      <section className="space-y-3 border-t pt-4">
-        <h2 className="text-xl font-bold">Mapa del negocio</h2>
-        <p className="text-sm text-gray-500">Un vistazo a los conceptos clave que el equipo conoce de ti. Se arma con tu Cerebro y tus documentos; actualízalo cuando cambien.</p>
+      {e && ERRORS[e] && <p role="alert" className="alert-error">{ERRORS[e]}</p>}
+      <section className="space-y-3 border-t border-stone-200 pt-6">
+        <h2 className="text-xl font-bold tracking-tight">Mapa del negocio</h2>
+        <p className="muted">Un vistazo a los conceptos clave que el equipo conoce de ti. Se arma con tu Cerebro y tus documentos; actualízalo cuando cambien.</p>
         {graph && <BrainGraph graph={graph} name={project.name} />}
         <form action={buildGraph}>
-          <button className="rounded border px-4 py-2">{graph ? "Actualizar mapa" : "Generar mapa"}</button>
-          {brain?.graph_at && <span className="ml-3 text-xs text-gray-500">Actualizado {new Date(brain.graph_at).toLocaleDateString("es-AR")}</span>}
+          <button className="btn-secondary">{graph ? "Actualizar mapa" : "Generar mapa"}</button>
+          {brain?.graph_at && <span className="ml-3 text-xs text-stone-500">Actualizado {new Date(brain.graph_at).toLocaleDateString("es-AR")}</span>}
         </form>
       </section>
-      <section className="space-y-3 border-t pt-4">
-        <h2 className="text-xl font-bold">Documentos</h2>
-        <p className="text-sm text-gray-500">
+      <section className="space-y-3 border-t border-stone-200 pt-6">
+        <h2 className="text-xl font-bold tracking-tight">Documentos</h2>
+        <p className="muted">
           Sube o pega material tuyo (lista de precios, textos de tu web, testimonios, notas). Se resume una vez y todo el equipo lo usa como contexto. Archivos PDF (con texto, hasta 3,5 MB), .txt, .md o .csv; hasta 20 documentos. Los PDF escaneados como imagen no se pueden leer.
         </p>
-        <form action={addDoc} className="space-y-2">
-          <input name="title" placeholder="Título (opcional)" className="w-full rounded border p-2" />
-          <textarea name="text" rows={4} placeholder="Pega aquí el texto…" className="w-full rounded border p-2" />
-          <input type="file" name="file" accept=".pdf,.txt,.md,.markdown,.csv" className="block text-sm" />
-          <button className="rounded border px-4 py-2">Agregar documento</button>
+        <form action={addDoc} className="card space-y-3 p-5">
+          <input name="title" placeholder="Título (opcional)" className="input" />
+          <textarea name="text" rows={4} placeholder="Pega aquí el texto…" className="input" />
+          <input type="file" name="file" accept=".pdf,.txt,.md,.markdown,.csv" className="block text-sm text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-stone-200" />
+          <button className="btn-secondary">Agregar documento</button>
         </form>
         <ul className="space-y-2">
           {(docs ?? []).map((d) => (
-            <li key={d.id} className="rounded border p-3 text-sm">
+            <li key={d.id} className="card p-4 text-sm">
               <div className="flex items-start justify-between gap-2">
                 <span className="font-medium">{d.title}</span>
                 <form action={removeDoc}>
                   <input type="hidden" name="id" value={d.id} />
-                  <ConfirmButton message="¿Eliminar este documento?" className="text-xs text-red-600 underline">Eliminar</ConfirmButton>
+                  <ConfirmButton message="¿Eliminar este documento?" className="text-xs font-medium text-red-600 hover:underline">Eliminar</ConfirmButton>
                 </form>
               </div>
-              <p className="mt-1 whitespace-pre-wrap text-gray-500">{d.summary}</p>
+              <p className="mt-1 whitespace-pre-wrap text-stone-500">{d.summary}</p>
             </li>
           ))}
         </ul>

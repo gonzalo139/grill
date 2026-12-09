@@ -40,23 +40,23 @@ export function TaskHelp({ projectId, taskId }: { projectId: string; taskId: str
   }
 
   return (
-    <section className="rounded border bg-amber-50 p-3">
-      <button type="button" onClick={toggle} className="text-sm font-medium">
+    <section className="alert-info !p-3">
+      <button type="button" onClick={toggle} className="text-sm font-medium text-amber-900 hover:underline">
         {open ? "Ocultar ayuda" : "💡 ¿No sabes qué poner? Te lo explico"}
       </button>
       {open && (
         <div className="mt-3 space-y-3">
           {msgs.map((m, i) => (
             <div key={i} className={m.role === "user" ? "text-right" : ""}>
-              <div className={`inline-block max-w-full rounded-lg p-3 text-left text-sm ${m.role === "user" ? "bg-white" : "bg-white/70"}`}>
+              <div className={`inline-block max-w-full rounded-lg p-3 text-left text-sm ${m.role === "user" ? "bg-white shadow-sm" : "bg-white/80"}`}>
                 {m.role === "assistant" ? <Markdown>{m.content || "…"}</Markdown> : <p>{m.content}</p>}
               </div>
             </div>
           ))}
           <form onSubmit={(e) => { e.preventDefault(); const q = input.trim(); if (q) { setInput(""); ask(q); } }} className="flex gap-2">
             <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Pregunta algo sobre esta tarea…"
-              className="flex-1 rounded border bg-white p-2 text-sm" />
-            <button disabled={busy} className="rounded bg-black px-3 text-sm text-white disabled:opacity-50">Preguntar</button>
+              className="input flex-1" />
+            <button disabled={busy} className="btn-primary btn-sm">Preguntar</button>
           </form>
         </div>
       )}
