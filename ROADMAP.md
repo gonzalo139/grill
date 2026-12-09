@@ -88,3 +88,7 @@ Requieren APIs externas, permisos de usuario y más costo operativo:
 - Confirmar que el deploy de Vercel del último push terminó bien.
 
 - [x] **Cupo de IA visible**: aviso en la barra del proyecto al 80 % y al 100 % del tope mensual, y gráfico "Consumo por día" en Mi plan. Falta: aviso por email (requiere un servicio de correo) y alerta al administrador.
+
+- [x] **Imágenes con Nano Banana** (Estudio): Dante mejora la descripción con el Cerebro, se genera con la Interactions API de Gemini (modelo `gemini-nano-banana-3`, 1K), se guarda en Storage (bucket privado `creativos`, migración 0011) y aparece en una galería. Cupo mensual por plan = `PLANS.credits` (gratis 3, Pro 50, Max 100); la clave `GEMINI_API_KEY` es de Brío, así que el costo (~US$ 0,03-0,05 por imagen) hay que cubrirlo en el precio. Sin probar contra la API real. Falta: editar una imagen existente, carrusel completo (copy + imágenes coherentes), logo/fotos de producto como referencia.
+- [ ] **Video**: Veo 3.1 en la Gemini API se dio de baja el 22/10/2026; lo reemplaza Gemini Omni (`gemini-omni-1.2-flash`): 3-15 s, 9:16 y 16:9, audio nativo, hasta 1080p, misma Interactions API. Falta verificar precio por segundo y retención de archivos antes de construir.
+- [ ] **TikTok**: Ads (Marketing API, solo lectura) encaja como cuarto proveedor del Panel; requiere app aprobada en TikTok for Business (días). Publicar: las apps sin auditar solo publican en privado (máx. 5 usuarios/24 h); la auditoría exige producto real con políticas de privacidad.
