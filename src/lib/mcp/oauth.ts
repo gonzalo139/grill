@@ -61,12 +61,12 @@ export const newState = () => randomBytes(24).toString("base64url");
 export const newVerifier = () => randomBytes(32).toString("base64url");
 export const challengeOf = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
 
-export function authorizeUrl(a: { server: OAuthServer; clientId: string; redirectUri: string; state: string; verifier: string; resource: string }) {
+export function authorizeUrl(a: { server: OAuthServer; clientId: string; redirectUri: string; state: string; verifier: string; resource: string; scopes: string[] }) {
   const u = new URL(a.server.authorization_endpoint);
   u.search = new URLSearchParams({
     response_type: "code", client_id: a.clientId, redirect_uri: a.redirectUri, state: a.state,
     code_challenge: challengeOf(a.verifier), code_challenge_method: "S256",
-    scope: "openid email offline_access", resource: a.resource,
+    scope: a.scopes.join(" "), resource: a.resource,
   }).toString();
   return u.toString();
 }

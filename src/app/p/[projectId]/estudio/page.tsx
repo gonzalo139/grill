@@ -12,7 +12,7 @@ export default async function Estudio({ params }: { params: Promise<{ projectId:
   if (!project) notFound();
   const { data: { user } } = await db.auth.getUser();
   const { data: conns } = await db.from("mcp_connections").select("provider").eq("user_id", user!.id);
-  const provider = MCP_PROVIDERS.find((p) => conns?.some((c) => c.provider === p.id));
+  const provider = MCP_PROVIDERS.find((p) => p.kind === "studio" && conns?.some((c) => c.provider === p.id));
 
   return (
     <div>

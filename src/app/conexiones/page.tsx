@@ -35,7 +35,7 @@ async function connect(form: FormData) {
     await db.from("mcp_oauth_states").insert({
       state, user_id: user.id, provider: p.id, verifier, client_id: clientId, token_endpoint: server.token_endpoint, redirect_uri: redirectUri,
     });
-    url = authorizeUrl({ server, clientId, redirectUri, state, verifier, resource: p.url });
+    url = authorizeUrl({ server, clientId, redirectUri, state, verifier, resource: p.url, scopes: p.scopes });
   } catch {
     redirect("/conexiones?e=servidor");
   }
@@ -56,7 +56,7 @@ export default async function Conexiones({ searchParams }: { searchParams: Promi
   const db = await supabaseServer();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/login");
-  const { data: conns } = await db.from("mcp_connections").select("provider, created_at").eq("user_id", user.id);
+  const { data: conns } = await db.from("mcp_connections").select("provider, created_at, expires_at, refresh_token").eq("user_id", user.id);
   const configured = mcpConfigured();
 
   return (
@@ -72,6 +72,7 @@ export default async function Conexiones({ searchParams }: { searchParams: Promi
       <ul className="space-y-3">
         {MCP_PROVIDERS.map((p) => {
           const c = conns?.find((x) => x.provider === p.id);
+          const expired = !!c && !c.refresh_token && !!c.expires_at && new Date(c.expires_at).getTime() < Date.now();
           return (
             <li key={p.id} className="card space-y-3 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -79,7 +80,9 @@ export default async function Conexiones({ searchParams }: { searchParams: Promi
                   <h2 className="text-lg font-semibold">{p.name}</h2>
                   <p className="muted">{p.description}</p>
                 </div>
-                {c
+                {expired
+                  ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">Vencida: reconectá</span>
+                  : c
                   ? <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-800">Conectado</span>
                   : <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-600">Sin conectar</span>}
               </div>
@@ -87,6 +90,12 @@ export default async function Conexiones({ searchParams }: { searchParams: Promi
                 <li>{p.requirement}</li>
                 <li>{p.costNote}</li>
               </ul>
+              {expired && (
+                <form action={connect}>
+                  <input type="hidden" name="provider" value={p.id} />
+                  <button className="btn-primary btn-sm">Reconectar {p.name}</button>
+                </form>
+              )}
               {c ? (
                 <form action={disconnect}>
                   <input type="hidden" name="provider" value={p.id} />

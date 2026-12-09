@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { CHEAP_MODEL } from "@/lib/agents";
+import { CHEAP_MODEL, DEFAULT_MODEL } from "@/lib/agents";
 import { brainContext } from "@/lib/brain";
 import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 import { getProvider } from "@/lib/mcp/providers";
@@ -16,11 +16,11 @@ const Body = z.object({
   projectId: z.string().uuid(),
   provider: z.string(),
   prompt: z.string().trim().min(5).max(2000),
-  // El usuario aceptó explícitamente que esto puede gastar créditos de su cuenta del proveedor
-  confirmed: z.literal(true),
+  // En "studio": el usuario aceptó explícitamente que esto puede gastar créditos de su cuenta del proveedor
+  confirmed: z.boolean().optional(),
 });
 
-const SYSTEM = (provider: string, brain: string) => `Eres el asistente creativo de una herramienta de marketing. Tienes acceso a las herramientas de ${provider} para generar contenido.
+const STUDIO_SYSTEM = (provider: string, brain: string) => `Eres el asistente creativo de una herramienta de marketing. Tienes acceso a las herramientas de ${provider} para generar contenido.
 Reglas:
 - Haz exactamente lo que pide la persona, una sola generación salvo que pida más. No hagas pruebas ni generaciones extra.
 - Si falta un dato imprescindible, pregunta en vez de adivinar y no ejecutes nada.
@@ -30,12 +30,24 @@ Reglas:
 CONTEXTO DEL NEGOCIO (úsalo para el estilo y el público):
 ${brain}`;
 
+const REPORTS_SYSTEM = (provider: string, brain: string) => `Eres Dante, especialista en publicidad digital, y tienes acceso de SOLO LECTURA a la cuenta de ${provider} de la persona. Respondes en español, en lenguaje simple y sin jerga (si usas un término técnico, explícalo en una frase).
+Reglas:
+- Usa las herramientas únicamente para LEER datos (cuentas, campañas, conjuntos de anuncios, anuncios, métricas). Nunca intentes crear, editar, pausar, activar ni borrar nada. Si te lo piden, explica que esta conexión es solo de lectura y que debe hacerlo en ${provider}.
+- Si hay varias cuentas publicitarias y la pregunta no dice cuál, lista las cuentas y pregunta. No adivines.
+- Basa todo en los datos reales que devuelvan las herramientas: cita cifras exactas con su período y moneda. Si no hay datos suficientes, dilo. Nunca inventes métricas ni prometas resultados.
+- Estructura: 1) Lo más importante en 2 o 3 líneas. 2) Tabla con las cifras clave. 3) Qué haría (2 a 4 acciones concretas, ordenadas por impacto), aclarando que los cambios los hace la persona en ${provider}.
+
+CONTEXTO DEL NEGOCIO:
+${brain}`;
+
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Falta confirmar que esto puede consumir créditos de tu cuenta, o la solicitud es inválida" }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: "Solicitud inválida" }, { status: 400 });
   const { projectId, provider: providerId, prompt } = parsed.data;
   const provider = getProvider(providerId);
   if (!provider) return Response.json({ error: "Servicio desconocido" }, { status: 404 });
+  if (provider.kind === "studio" && parsed.data.confirmed !== true)
+    return Response.json({ error: "Falta confirmar que esto puede consumir créditos de tu cuenta" }, { status: 400 });
   if (!mcpConfigured()) return Response.json({ error: "Las conexiones no están habilitadas en este servidor" }, { status: 503 });
 
   const db = await supabaseServer();
@@ -49,15 +61,17 @@ export async function POST(req: Request) {
   if (!token) return Response.json({ error: `Conectá tu cuenta de ${provider.name} (o volvé a conectarla: la autorización venció)` }, { status: 409 });
 
   const brain = await brainContext(db, projectId);
+  const reports = provider.kind === "reports";
+  const model = reports ? DEFAULT_MODEL : CHEAP_MODEL; // analizar cifras necesita más criterio que armar un pedido
   let res;
   try {
     res = await anthropic.beta.messages.stream({
-      model: CHEAP_MODEL, max_tokens: 3000,
+      model, max_tokens: reports ? 4000 : 3000,
       output_config: { effort: "low" },
       betas: ["mcp-client-2025-11-20"],
       mcp_servers: [{ type: "url", url: provider.url, name: provider.id, authorization_token: token }],
       tools: [{ type: "mcp_toolset", mcp_server_name: provider.id }],
-      system: SYSTEM(provider.name, brain),
+      system: reports ? REPORTS_SYSTEM(provider.name, brain) : STUDIO_SYSTEM(provider.name, brain),
       messages: [{ role: "user", content: prompt }],
     }).finalMessage();
   } catch {
@@ -66,7 +80,7 @@ export async function POST(req: Request) {
 
   const usage = emptyUsage();
   addUsage(usage, res.usage);
-  await recordUsage(db, { userId: user.id, projectId, model: CHEAP_MODEL, usage });
+  await recordUsage(db, { userId: user.id, projectId, model, usage });
 
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n\n").trim();
   const tools = [...new Set(res.content.flatMap((b) => (b.type === "mcp_tool_use" ? [b.name] : [])))];

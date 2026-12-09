@@ -9,7 +9,13 @@ import { ResultCard } from "@/components/result-card";
 import { getProvider } from "@/lib/mcp/providers";
 
 // Los resultados del Estudio se guardan con task_id "mcp-<servicio>"
-const runName = (taskId: string) => getTask(taskId)?.name ?? (taskId.startsWith("mcp-") ? `Estudio · ${getProvider(taskId.slice(4))?.name ?? taskId.slice(4)}` : taskId);
+const runName = (taskId: string) => {
+  const t = getTask(taskId);
+  if (t) return t.name;
+  if (!taskId.startsWith("mcp-")) return taskId;
+  const p = getProvider(taskId.slice(4));
+  return `${p?.kind === "reports" ? "Reporte" : "Estudio"} · ${p?.name ?? taskId.slice(4)}`;
+};
 
 const LIMIT = 60;
 
