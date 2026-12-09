@@ -72,7 +72,7 @@ export async function runMission(o: { db: SupabaseClient; userId: string; projec
 
     await step(`Trabajando: ${def.team.map((t) => nameOf(t.agent)).join(", ")}`);
     const contributions = await Promise.all(def.team.map(async (t) => {
-      let out = await agentWork(m, chat, t.agent, t.job, ctx);
+      let out = await agentWork(m, chat, t.agent, t.job, ctx, nameOf(def.lead));
       let items: ReturnType<typeof extractDrafts>["items"] = [];
       if (def.drafts === "member" && t.agent === "noa") { const d = extractDrafts(out); out = d.clean; items = d.items; }
       return { agent: t.agent, out, items };

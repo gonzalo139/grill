@@ -56,11 +56,11 @@ const CONSULT_TOOL = (selfId: string) => ({
 export const RULES = `Estás trabajando en una misión de equipo, sin la persona presente. No puedes publicar, gastar dinero ni cambiar cuentas: solo preparas y recomiendas; la persona decide y ejecuta. No inventes datos. Si algo no es seguro, márcalo como suposición.`;
 
 /** Trabajo de un integrante: puede consultar a otros agentes (hasta 2 consultas). Devuelve su aporte. */
-export async function agentWork(m: Meter, chat: Chat, agentId: string, job: string, context: string): Promise<string> {
+export async function agentWork(m: Meter, chat: Chat, agentId: string, job: string, context: string, leadName = "Brío"): Promise<string> {
   const agent = getAgent(agentId)!;
   const system = `${agent.system}\n\n${RULES}\n\n${context}`;
   const messages: ChatReq["messages"] = [{ role: "user", content: job }];
-  m.trace.push({ from: "Brío", to: agent.name, kind: "tarea", text: job.slice(0, 300) });
+  m.trace.push({ from: leadName, to: agent.name, kind: "tarea", text: job.slice(0, 300) });
   let consults = 0;
   for (let i = 0; i < 4; i++) {
     const res = await call(m, chat, { model: DEFAULT_MODEL, system, messages, maxTokens: 3500, effort: "low", tools: consults < 2 ? [CONSULT_TOOL(agentId)] : undefined });
