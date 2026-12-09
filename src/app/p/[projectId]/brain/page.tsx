@@ -96,7 +96,8 @@ export default async function Brain({ params, searchParams }: { params: Promise<
 
     const anthropic = new Anthropic();
     const res = await anthropic.messages.create({
-      model: CHEAP_MODEL, max_tokens: 1200,
+      model: CHEAP_MODEL, max_tokens: 3000,
+      output_config: { effort: "low" },
       system: "Resumes documentos de un negocio para que un equipo de marketing los use como contexto. Responde en español, en viñetas breves, máximo 1000 caracteres. Conserva datos concretos (precios, cifras, nombres, plazos, frases de clientes, tono de voz). No inventes nada que el documento no diga.",
       messages: [{ role: "user", content: `Documento "${title || "sin título"}":
 
@@ -124,7 +125,8 @@ ${text.slice(0, 30000)}` }],
       (ds?.length ? "\n\nDocumentos:\n" + ds.map((d) => `${d.title}: ${d.summary}`).join("\n") : "");
     const anthropic = new Anthropic();
     const res = await anthropic.messages.create({
-      model: CHEAP_MODEL, max_tokens: 1500,
+      model: CHEAP_MODEL, max_tokens: 4000,
+      output_config: { effort: "low" },
       system: 'Extraes conceptos clave de un negocio para un mapa visual. Responde SOLO un JSON válido: {"categorias":{"offer":[],"audience":[],"brand_voice":[],"competitors":[],"goals":[]},"relaciones":[["concepto A","concepto B"]]}. Cada categoría: hasta 4 conceptos de 1 a 4 palabras, en español, tomados del texto (no inventes). "relaciones": hasta 5 pares con los textos exactos de dos conceptos que se conecten. Si una categoría no tiene datos, déjala vacía.',
       messages: [{ role: "user", content: src.slice(0, 20000) }],
     });
