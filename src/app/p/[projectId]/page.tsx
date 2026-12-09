@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConvPicker } from "./conv-picker";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AGENTS } from "@/lib/agents";
@@ -58,22 +59,8 @@ export default async function ChatPage({ params, searchParams }: {
           {!convs?.length && <p className="muted px-1">Todavía no hay conversaciones.</p>}
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <details className="shrink-0 border-b border-stone-200 bg-white md:hidden">
-            <summary className="cursor-pointer px-4 py-2 text-sm font-medium">
-              {current ? `Conversación: ${current.title || "Sin título"}` : "Conversaciones"} ({convs?.length ?? 0})
-            </summary>
-            <div className="flex max-h-64 flex-col gap-1 overflow-y-auto p-2">
-              <Link href={`/p/${projectId}`} className="btn-primary">+ Nueva conversación</Link>
-              {convs?.map((cv) => (
-                <Link key={cv.id} href={`/p/${projectId}?c=${cv.id}`}
-                  className={`rounded-lg px-3 py-2 text-sm ${cv.id === current?.id ? "bg-brand-50 text-brand-900" : "hover:bg-stone-100"}`}>
-                  <span className="block truncate">{cv.title || "Conversación"}</span>
-                  <span className="text-xs text-stone-500">{AGENTS.find((a) => a.id === cv.agent)?.name ?? "Brío"}</span>
-                </Link>
-              ))}
-              {!convs?.length && <p className="muted px-1">Todavía no hay conversaciones.</p>}
-            </div>
-          </details>
+          <ConvPicker projectId={projectId} currentId={current?.id} currentTitle={current?.title ?? undefined}
+            convs={(convs ?? []).map((cv) => ({ id: cv.id, title: cv.title, agent: cv.agent, agentName: AGENTS.find((x) => x.id === cv.agent)?.name ?? "Brío" }))} />
           {showOnboarding && <Onboarding projectId={projectId} brainFilled={5 - gaps} hasRun={hasRun} hasFlow={hasFlow} />}
           {showDaily && !showOnboarding && (
             <Link href={`/p/${projectId}?agent=lia`} className="alert-info m-3 mb-0 block transition-colors hover:bg-amber-100">
