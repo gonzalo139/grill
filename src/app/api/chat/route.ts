@@ -79,7 +79,7 @@ export async function POST(req: Request) {
         for (let turn = 0; turn < 4; turn++) {
           const stream = anthropic.messages.stream({
             model: agent.model ?? DEFAULT_MODEL,
-            max_tokens: 2048,
+            max_tokens: 4096,
             cache_control: { type: "ephemeral" }, // cachea el prefijo (prompt + Cerebro + historial)
             ...(agent.effort && { output_config: { effort: agent.effort } }),
             system, messages: msgs, tools,
@@ -92,6 +92,11 @@ export async function POST(req: Request) {
           }
           const final = await stream.finalMessage();
           addUsage(u, final.usage);
+          if (final.stop_reason === "max_tokens") {
+            const note = "\n\n[La respuesta se cortó por longitud. Escribe «continúa» para seguir.]";
+            text += note;
+            controller.enqueue(encoder.encode(note));
+          }
           if (final.stop_reason !== "tool_use") break;
 
           const results: Anthropic.ToolResultBlockParam[] = [];
