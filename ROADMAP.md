@@ -56,7 +56,7 @@ Tareas de esta fase:
 
 - [x] Documentos del Cerebro: texto pegado o archivos PDF (con texto, hasta 3,5 MB, lectura con `unpdf`), .txt, .md y .csv (hasta 20, 60.000 caracteres). Se resumen una vez con Haiku y solo el resumen (máx. 8 docs) entra al contexto de todos los agentes..
 - [x] "Entrevista del día": aviso en el chat que lleva a Alma si hoy no hubo entrevista y muestra cuántos datos faltan.
-- [ ] Vista en grafo de conceptos del negocio (opcional, bajo prioridad).
+- [x] Mapa del negocio: botón en el Cerebro que extrae conceptos con Haiku (una llamada barata) y los dibuja en SVG; se guarda en `brain_profile.graph`. Los errores de documentos ahora se muestran en pantalla.
 
 ## 6. Fase 5 — Producto y cobro
 
