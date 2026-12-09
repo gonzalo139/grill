@@ -56,6 +56,24 @@ export default async function PlanPage() {
         </dl>
       </section>
 
+      {Object.keys(u.byDay).length > 0 && (() => {
+        const now = new Date(), last = now.getDate();
+        const days = Array.from({ length: last }, (_, i) => {
+          const k = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
+          return { d: i + 1, v: u.byDay[k] ?? 0 };
+        });
+        const max = Math.max(...days.map((x) => x.v), 0.01);
+        return (
+          <section className="card space-y-2 p-5">
+            <h2 className="text-lg font-semibold">Consumo por día</h2>
+            <svg viewBox={`0 0 ${days.length * 12} 80`} className="w-full" role="img" aria-label={`Costo de IA por día este mes. Día de mayor uso: US$ ${max.toFixed(2)}`}>
+              {days.map((x, i) => <rect key={x.d} x={i * 12 + 1} y={74 - (x.v / max) * 70} width="10" height={Math.max(1, (x.v / max) * 70)} rx="2" fill={x.v ? "#4f46e5" : "#e7e5e4"}><title>{`Día ${x.d}: US$ ${x.v.toFixed(2)}`}</title></rect>)}
+            </svg>
+            <p className="muted">Día de mayor uso: US$ {max.toFixed(2)}. Las fechas se cuentan en hora UTC.</p>
+          </section>
+        );
+      })()}
+
       {Object.keys(u.byModel).length > 0 && (
         <section className="card space-y-2 p-5">
           <h2 className="text-lg font-semibold">En qué se usó</h2>

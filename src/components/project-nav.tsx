@@ -1,5 +1,26 @@
 import Link from "next/link";
 import { Logo } from "@/components/avatar";
+import { supabaseServer } from "@/lib/supabase/server";
+import { monthUsage } from "@/lib/usage";
+
+/** Aviso cuando el cupo mensual de IA está por agotarse (80 %) o agotado. No bloquea nada. */
+async function QuotaNotice() {
+  try {
+    const db = await supabaseServer();
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return null;
+    const u = await monthUsage(db, user.id);
+    const pct = Math.round((u.costUsd / u.budgetUsd) * 100);
+    if (pct < 80) return null;
+    const over = pct >= 100;
+    return (
+      <p role={over ? "alert" : "status"} className={`px-4 py-2 text-center text-sm ${over ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
+        {over ? "Llegaste al límite de IA de este mes: el equipo queda en pausa hasta que se reinicie." : `Usaste el ${pct}% del cupo de IA de este mes.`}{" "}
+        <Link href="/plan" className="font-medium underline">Ver mi plan</Link>
+      </p>
+    );
+  } catch { return null; }
+}
 
 const LINKS = [
   { key: "chat", label: "Chat", href: (id: string) => `/p/${id}` },
@@ -11,8 +32,9 @@ const LINKS = [
   { key: "cerebro", label: "Cerebro", href: (id: string) => `/p/${id}/brain` },
 ] as const;
 
-export function ProjectNav({ projectId, name, active }: { projectId: string; name: string; active: "chat" | "tareas" | "flujos" | "estudio" | "panel" | "biblioteca" | "cerebro" }) {
+export async function ProjectNav({ projectId, name, active }: { projectId: string; name: string; active: "chat" | "tareas" | "flujos" | "estudio" | "panel" | "biblioteca" | "cerebro" }) {
   return (
+    <>
     <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 bg-white/90 px-4 py-2.5 backdrop-blur">
       <Link href="/projects" className="flex items-center gap-2" aria-label="Volver a tus proyectos">
         <Logo size={26} />
@@ -29,5 +51,7 @@ export function ProjectNav({ projectId, name, active }: { projectId: string; nam
         <Link href="/plan" className="rounded-lg px-3 py-1.5 font-medium text-stone-500 transition-colors hover:bg-stone-100">Mi plan</Link>
       </nav>
     </header>
+    <QuotaNotice />
+    </>
   );
 }

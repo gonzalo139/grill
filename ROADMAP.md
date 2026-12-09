@@ -86,3 +86,5 @@ Requieren APIs externas, permisos de usuario y más costo operativo:
 
 - Verificar en producción: chat de varios mensajes, ejecutar una tarea, renombrar proyecto, y revisar tokens/caché/modelo en `usage_events`. (`task_runs` seguía en 0 el 2026-12-08.)
 - Confirmar que el deploy de Vercel del último push terminó bien.
+
+- [x] **Cupo de IA visible**: aviso en la barra del proyecto al 80 % y al 100 % del tope mensual, y gráfico "Consumo por día" en Mi plan. Falta: aviso por email (requiere un servicio de correo) y alerta al administrador.

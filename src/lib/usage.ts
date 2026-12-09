@@ -21,6 +21,8 @@ export function addUsage(u: Usage, api: ApiUsage) {
 export type MonthUsage = {
   plan: PlanId; budgetUsd: number; costUsd: number; tokens: number;
   byModel: Record<string, { costUsd: number; tokens: number }>;
+  /** Costo por día del mes en curso (clave AAAA-MM-DD, hora local del servidor). */
+  byDay: Record<string, number>;
 };
 
 /** Consumo del mes en curso: costo real (USD) y tokens, total y por modelo, junto con el tope del plan. */
@@ -29,13 +31,15 @@ export async function monthUsage(db: SupabaseClient, userId: string): Promise<Mo
   const plan = (profile?.plan && profile.plan in PLANS ? profile.plan : "free") as PlanId;
   const since = new Date(); since.setDate(1); since.setHours(0, 0, 0, 0);
   const { data: rows } = await db.from("usage_events")
-    .select("model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens")
+    .select("model, created_at, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens")
     .eq("user_id", userId).eq("kind", "tokens").gte("created_at", since.toISOString()).limit(10000);
-  const out: MonthUsage = { plan, budgetUsd: PLANS[plan].budgetUsd, costUsd: 0, tokens: 0, byModel: {} };
+  const out: MonthUsage = { plan, budgetUsd: PLANS[plan].budgetUsd, costUsd: 0, tokens: 0, byModel: {}, byDay: {} };
   for (const r of rows ?? []) {
     const t = { input: r.input_tokens ?? 0, output: r.output_tokens ?? 0, cacheWrite: r.cache_write_tokens ?? 0, cacheRead: r.cache_read_tokens ?? 0 };
     const c = costUsd(r.model, t), n = t.input + t.output + t.cacheWrite + t.cacheRead;
     out.costUsd += c; out.tokens += n;
+    const day = String(r.created_at).slice(0, 10);
+    out.byDay[day] = (out.byDay[day] ?? 0) + c;
     const m = (out.byModel[r.model ?? "otro"] ??= { costUsd: 0, tokens: 0 });
     m.costUsd += c; m.tokens += n;
   }
