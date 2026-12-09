@@ -54,8 +54,8 @@ Tareas de esta fase:
 
 ## 5. Fase 4 — Cerebro más rico
 
-- [ ] Subida de documentos fuente a `brain_docs` (extracción de texto y uso como contexto, cuidando el costo de tokens).
-- [ ] "Entrevista del día": una pregunta diaria de Alma para ir ampliando el Cerebro.
+- [x] Documentos del Cerebro: texto pegado o archivos .txt/.md/.csv (hasta 20, 60.000 caracteres). Se resumen una vez con Haiku y solo el resumen (máx. 8 docs) entra al contexto de todos los agentes. Falta: PDF.
+- [x] "Entrevista del día": aviso en el chat que lleva a Alma si hoy no hubo entrevista y muestra cuántos datos faltan.
 - [ ] Vista en grafo de conceptos del negocio (opcional, bajo prioridad).
 
 ## 6. Fase 5 — Producto y cobro

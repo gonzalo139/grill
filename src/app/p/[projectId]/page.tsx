@@ -18,6 +18,12 @@ export default async function ChatPage({ params, searchParams }: {
 
   const { data: convs } = await db.from("conversations").select("id, agent, title")
     .eq("project_id", projectId).order("created_at", { ascending: false }).limit(50);
+  const { data: brain } = await db.from("brain_profile").select("offer, audience, brand_voice, competitors, goals").eq("project_id", projectId).maybeSingle();
+  const gaps = ["offer", "audience", "brand_voice", "competitors", "goals"].filter((k) => !(brain as Record<string, string | null> | null)?.[k]?.trim()).length;
+  const dayAgo = Date.now() - 24 * 3600 * 1000;
+  const interviewedToday = (await db.from("conversations").select("id").eq("project_id", projectId).eq("agent", "lia")
+    .gte("created_at", new Date(dayAgo).toISOString()).limit(1)).data?.length;
+  const showDaily = !c && agent !== "lia" && !interviewedToday;
   const current = c ? convs?.find((x) => x.id === c) : undefined;
 
   let initialMessages: Msg[] = [];
@@ -44,8 +50,17 @@ export default async function ChatPage({ params, searchParams }: {
           ))}
           {!convs?.length && <p className="px-1 text-sm text-gray-500">Todavía no hay conversaciones.</p>}
         </aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {showDaily && (
+            <Link href={`/p/${projectId}?agent=lia`} className="m-3 mb-0 block rounded border border-dashed p-3 text-sm">
+              <span className="font-medium">Entrevista del día:</span>{" "}
+              {gaps > 0 ? `al Cerebro le faltan ${gaps} de 5 datos. ` : "tu Cerebro está completo; puedes afinarlo. "}
+              <span className="underline">Responde una pregunta con Alma</span> (1 minuto).
+            </Link>
+          )}
         <Chat key={current?.id ?? `new-${agentId}`} projectId={projectId} agentId={agentId}
           conversationId={current?.id} initialMessages={initialMessages} />
+        </div>
       </div>
     </div>
   );
