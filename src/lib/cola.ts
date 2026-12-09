@@ -35,13 +35,16 @@ export const fmtWhen = (iso: string | null) =>
 const oneOf = <T extends readonly { id: string }[]>(list: T, fallback: string) => z.string().transform((v) => (list.some((x) => x.id === v.toLowerCase()) ? v.toLowerCase() : fallback));
 
 /** Pieza propuesta por Noa al armar la cola desde un calendario o una lista de ideas. */
+/** El modelo a veces entrega listas donde esperamos texto (p. ej. hashtags): se unen. */
+const txt = (max: number) => z.preprocess((v) => (Array.isArray(v) ? v.join(" ") : v), z.string().trim().max(max)).optional().default("");
+
 export const PlanItem = z.object({
   title: z.string().trim().min(1).max(120),
   network: oneOf(NETWORKS, "instagram").optional().default("instagram"),
   format: oneOf(FORMATS, "post").optional().default("post"),
-  caption: z.string().trim().max(3000).optional().default(""),
-  hashtags: z.string().trim().max(500).optional().default(""),
-  notes: z.string().trim().max(1500).optional().default(""),
+  caption: txt(3000),
+  hashtags: txt(500),
+  notes: txt(1500),
 });
 export const Plan = z.object({ items: z.array(PlanItem).min(1).max(20) });
 
