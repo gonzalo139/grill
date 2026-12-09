@@ -13,6 +13,8 @@ export const maxDuration = 60;
 const MAX_CHARS = 60000;
 const MAX_DOCS = 20;
 const TEXT_EXT = /.(txt|md|markdown|csv)$/i;
+const PDF_EXT = /.pdf$/i;
+const MAX_PDF_BYTES = 3_500_000;
 
 const FIELDS = [
   ["offer", "Oferta", "¿Qué vendes y qué resultado obtiene el cliente?"],
@@ -54,8 +56,18 @@ export default async function Brain({ params }: { params: Promise<{ projectId: s
     let text = String(form.get("text") ?? "").trim();
     const file = form.get("file");
     if (file instanceof File && file.size > 0) {
-      if (!TEXT_EXT.test(file.name) || file.size > 400_000) return;
-      text = (await file.text()).trim();
+      if (PDF_EXT.test(file.name)) {
+        if (file.size > MAX_PDF_BYTES) return;
+        try {
+          const { extractText, getDocumentProxy } = await import("unpdf");
+          const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
+          const { text: pdfText } = await extractText(pdf, { mergePages: true });
+          text = pdfText.trim();
+        } catch { return; }
+      } else {
+        if (!TEXT_EXT.test(file.name) || file.size > 400_000) return;
+        text = (await file.text()).trim();
+      }
       if (!title) title = file.name.replace(/.[^.]+$/, "");
     }
     if (text.length < 20) return;
@@ -107,12 +119,12 @@ ${text.slice(0, 30000)}` }],
       <section className="space-y-3 border-t pt-4">
         <h2 className="text-xl font-bold">Documentos</h2>
         <p className="text-sm text-gray-500">
-          Sube o pega material tuyo (lista de precios, textos de tu web, testimonios, notas). Se resume una vez y todo el equipo lo usa como contexto. Archivos .txt, .md o .csv, hasta 20 documentos.
+          Sube o pega material tuyo (lista de precios, textos de tu web, testimonios, notas). Se resume una vez y todo el equipo lo usa como contexto. Archivos PDF (con texto, hasta 3,5 MB), .txt, .md o .csv; hasta 20 documentos. Los PDF escaneados como imagen no se pueden leer.
         </p>
         <form action={addDoc} className="space-y-2">
           <input name="title" placeholder="Título (opcional)" className="w-full rounded border p-2" />
           <textarea name="text" rows={4} placeholder="Pega aquí el texto…" className="w-full rounded border p-2" />
-          <input type="file" name="file" accept=".txt,.md,.markdown,.csv" className="block text-sm" />
+          <input type="file" name="file" accept=".pdf,.txt,.md,.markdown,.csv" className="block text-sm" />
           <button className="rounded border px-4 py-2">Agregar documento</button>
         </form>
         <ul className="space-y-2">

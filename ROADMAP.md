@@ -54,7 +54,7 @@ Tareas de esta fase:
 
 ## 5. Fase 4 — Cerebro más rico
 
-- [x] Documentos del Cerebro: texto pegado o archivos .txt/.md/.csv (hasta 20, 60.000 caracteres). Se resumen una vez con Haiku y solo el resumen (máx. 8 docs) entra al contexto de todos los agentes. Falta: PDF.
+- [x] Documentos del Cerebro: texto pegado o archivos PDF (con texto, hasta 3,5 MB, lectura con `unpdf`), .txt, .md y .csv (hasta 20, 60.000 caracteres). Se resumen una vez con Haiku y solo el resumen (máx. 8 docs) entra al contexto de todos los agentes..
 - [x] "Entrevista del día": aviso en el chat que lleva a Alma si hoy no hubo entrevista y muestra cuántos datos faltan.
 - [ ] Vista en grafo de conceptos del negocio (opcional, bajo prioridad).
 
