@@ -1,13 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TaskField } from "@/lib/tasks";
 import { Markdown } from "@/components/markdown";
+import { ExportBar, ResultCard } from "@/components/result-card";
 
-type PastRun = { id: string; output: string; createdAt: string };
+type PastRun = { id: string; output: string; createdAt: string; favorite?: boolean; edited?: boolean };
 
-export function TaskRunner({ projectId, taskId, fields, pastRuns, workflow }: {
-  projectId: string; taskId: string; fields: TaskField[]; pastRuns: PastRun[];
+export function TaskRunner({ projectId, taskId, taskName, fields, pastRuns, workflow }: {
+  projectId: string; taskId: string; taskName: string; fields: TaskField[]; pastRuns: PastRun[];
   workflow?: { runId: string; step: number };
 }) {
   const router = useRouter();
@@ -17,12 +18,12 @@ export function TaskRunner({ projectId, taskId, fields, pastRuns, workflow }: {
   const [output, setOutput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
+  const outRef = useRef<HTMLDivElement>(null);
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    setBusy(true); setError(""); setOutput(""); setCopied(false);
+    setBusy(true); setError(""); setOutput("");
     const res = await fetch("/api/tasks/run", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ projectId, taskId, inputs: values, ...(workflow && { workflowRunId: workflow.runId, step: workflow.step }) }),
@@ -70,12 +71,8 @@ export function TaskRunner({ projectId, taskId, fields, pastRuns, workflow }: {
 
       {output && (
         <section className="card space-y-2 p-5">
-          <div className="flex justify-end">
-            <button type="button" disabled={busy}
-              onClick={async () => { await navigator.clipboard.writeText(output); setCopied(true); }}
-              className="btn-secondary btn-sm">{copied ? "Copiado" : "Copiar"}</button>
-          </div>
-          <Markdown>{output}</Markdown>
+          <ExportBar text={output} title={taskName} htmlRef={outRef} disabled={busy} />
+          <div ref={outRef}><Markdown>{output}</Markdown></div>
         </section>
       )}
 
@@ -85,7 +82,7 @@ export function TaskRunner({ projectId, taskId, fields, pastRuns, workflow }: {
           {pastRuns.map((r) => (
             <details key={r.id} className="card p-3">
               <summary className="cursor-pointer text-sm text-stone-600">{new Date(r.createdAt).toLocaleString("es")}</summary>
-              <div className="mt-3"><Markdown>{r.output}</Markdown></div>
+              <div className="mt-3"><ResultCard projectId={projectId} runId={r.id} text={r.output} title={taskName} favorite={r.favorite} edited={r.edited} showFavorite /></div>
             </details>
           ))}
         </section>

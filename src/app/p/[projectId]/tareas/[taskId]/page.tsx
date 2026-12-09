@@ -13,7 +13,7 @@ export default async function TaskPage({ params }: { params: Promise<{ projectId
   const db = await supabaseServer();
   const { data: project } = await db.from("projects").select("id, name").eq("id", projectId).maybeSingle();
   if (!project) notFound();
-  const { data: runs } = await db.from("task_runs").select("id, inputs, output, created_at")
+  const { data: runs } = await db.from("task_runs").select("id, inputs, output, created_at, favorite, edited_at")
     .eq("project_id", projectId).eq("task_id", taskId).order("created_at", { ascending: false }).limit(5);
 
   return (
@@ -26,8 +26,8 @@ export default async function TaskPage({ params }: { params: Promise<{ projectId
           <p className="muted mt-1">{task.description}</p>
         </div>
         <TaskHelp projectId={projectId} taskId={task.id} />
-        <TaskRunner projectId={projectId} taskId={task.id} fields={task.fields}
-          pastRuns={(runs ?? []).map((r) => ({ id: r.id, output: r.output, createdAt: r.created_at }))} />
+        <TaskRunner projectId={projectId} taskId={task.id} taskName={task.name} fields={task.fields}
+          pastRuns={(runs ?? []).map((r) => ({ id: r.id, output: r.output, createdAt: r.created_at, favorite: r.favorite, edited: !!r.edited_at }))} />
       </main>
     </div>
   );

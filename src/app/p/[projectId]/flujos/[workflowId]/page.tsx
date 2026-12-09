@@ -4,7 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getTask } from "@/lib/tasks";
 import { getWorkflow } from "@/lib/workflows";
 import { ProjectNav } from "@/components/project-nav";
-import { Markdown } from "@/components/markdown";
+import { ResultCard } from "@/components/result-card";
 import { TaskRunner } from "../../tareas/[taskId]/runner";
 import { TaskHelp } from "../../tareas/[taskId]/help";
 
@@ -25,10 +25,10 @@ export default async function FlowPage({ params, searchParams }: {
     .eq("id", run).eq("project_id", projectId).eq("workflow_id", workflowId).maybeSingle();
   if (!wr) notFound();
 
-  const { data: runs } = await db.from("task_runs").select("step, output, created_at")
+  const { data: runs } = await db.from("task_runs").select("id, step, output, created_at, edited_at")
     .eq("workflow_run_id", run).order("created_at");
-  const done = new Map<number, string>(); // por paso, queda el último resultado
-  for (const r of runs ?? []) done.set(r.step as number, r.output);
+  const done = new Map<number, { id: string; output: string; edited: boolean }>(); // por paso, queda el último resultado
+  for (const r of runs ?? []) done.set(r.step as number, { id: r.id, output: r.output, edited: !!r.edited_at });
   let current = wf.steps.findIndex((_, i) => !done.has(i));
   const finished = current === -1;
   if (finished) current = wf.steps.length - 1;
@@ -59,7 +59,7 @@ export default async function FlowPage({ params, searchParams }: {
               <p className="muted mt-0.5">{wf.steps[current].why}. {current > 0 && "Usa los resultados de los pasos anteriores."}</p>
             </div>
             <TaskHelp projectId={projectId} taskId={task.id} />
-            <TaskRunner key={current} projectId={projectId} taskId={task.id} fields={task.fields} pastRuns={[]}
+            <TaskRunner key={current} projectId={projectId} taskId={task.id} taskName={task.name} fields={task.fields} pastRuns={[]}
               workflow={{ runId: run, step: current }} />
           </section>
         )}
@@ -67,7 +67,7 @@ export default async function FlowPage({ params, searchParams }: {
         {wf.steps.map((s, i) => done.has(i) && (
           <details key={i} open={i === (finished ? wf.steps.length - 1 : current - 1)} className="card p-4">
             <summary className="cursor-pointer text-sm font-medium">Paso {i + 1}: {getTask(s.taskId)?.name}</summary>
-            <div className="mt-3"><Markdown>{done.get(i)!}</Markdown></div>
+            <div className="mt-3"><ResultCard projectId={projectId} runId={done.get(i)!.id} text={done.get(i)!.output} title={getTask(s.taskId)?.name ?? "resultado"} edited={done.get(i)!.edited} /></div>
           </details>
         ))}
 

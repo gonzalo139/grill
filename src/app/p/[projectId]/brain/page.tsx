@@ -8,6 +8,7 @@ import { CHEAP_MODEL } from "@/lib/agents";
 import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 import { ConfirmButton } from "@/components/confirm-button";
 import { BrainGraph, type Graph } from "@/components/brain-graph";
+import { TEMPLATES, getTemplate } from "@/lib/templates";
 
 // A nivel de módulo: las server actions no pueden capturar funciones de la página
 const backTo = (projectId: string, code: string): never => redirect(`/p/${projectId}/brain?e=${code}`);
@@ -39,9 +40,9 @@ const FIELDS = [
   ["goals", "Objetivos", "Qué quieres lograr en los próximos 90 días"],
 ] as const;
 
-export default async function Brain({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function Brain({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ e?: string; t?: string }> }) {
   const { projectId } = await params;
-  const { e } = await searchParams;
+  const { e, t } = await searchParams;
   const db = await supabaseServer();
   const { data: project } = await db.from("projects").select("id, name").eq("id", projectId).maybeSingle();
   if (!project) notFound();
@@ -54,6 +55,24 @@ export default async function Brain({ params, searchParams }: { params: Promise<
     for (const [k] of FIELDS) row[k] = String(form.get(k) ?? "").slice(0, 4000);
     await db.from("brain_profile").upsert({ ...row, updated_at: new Date().toISOString() });
     redirect(`/p/${projectId}`);
+  }
+
+  const isEmpty = !FIELDS.some(([k]) => (brain as Record<string, string | null> | null)?.[k]?.trim());
+  const applied = t ? getTemplate(t) : undefined;
+
+  async function applyTemplate(form: FormData) {
+    "use server";
+    const tpl = getTemplate(String(form.get("key") ?? ""));
+    if (!tpl) return;
+    const db = await supabaseServer();
+    const { data: cur } = await db.from("brain_profile").select("offer, audience, brand_voice, competitors, goals").eq("project_id", projectId).maybeSingle();
+    // Nunca pisa lo que el usuario ya escribió
+    if (cur && FIELDS.some(([k]) => (cur as Record<string, string | null>)[k]?.trim())) redirect(`/p/${projectId}/brain`);
+    await db.from("brain_profile").upsert({
+      project_id: projectId, offer: tpl.offer, audience: tpl.audience, brand_voice: tpl.brand_voice,
+      competitors: tpl.competitors, goals: tpl.goals, updated_at: new Date().toISOString(),
+    });
+    redirect(`/p/${projectId}/brain?t=${tpl.key}`);
   }
 
   const { data: docs } = await db.from("brain_docs").select("id, title, summary, created_at")
@@ -159,6 +178,30 @@ ${text.slice(0, 30000)}` }],
       <Link href={`/p/${projectId}?agent=lia`} className="alert-info block transition-colors hover:bg-amber-100">
         ¿No sabes qué poner? <span className="font-medium underline">Deja que Alma te entreviste</span> y complete el Cerebro por ti.
       </Link>
+      {isEmpty && (
+        <section className="card space-y-3 p-5">
+          <div>
+            <h2 className="text-lg font-semibold">Empezá con una plantilla</h2>
+            <p className="muted">Elegí el tipo de negocio y cargamos un ejemplo para que lo adaptes. Es más fácil editar que escribir desde cero.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {TEMPLATES.map((tp) => (
+              <form key={tp.key} action={applyTemplate}>
+                <input type="hidden" name="key" value={tp.key} />
+                <button className="card-link h-full w-full text-left">
+                  <span className="block font-semibold text-stone-900">{tp.name}</span>
+                  <span className="mt-1 block text-sm text-stone-500">{tp.hint}</span>
+                </button>
+              </form>
+            ))}
+          </div>
+        </section>
+      )}
+      {applied && (
+        <p role="status" className="alert-info">
+          Cargamos un ejemplo de <strong>{applied.name.toLowerCase()}</strong>. Reemplazá lo que está entre [corchetes] por los datos de tu negocio y guardá.
+        </p>
+      )}
       <form action={save} className="card space-y-5 p-5">
         {FIELDS.map(([key, label, hint]) => (
           <label key={key} className="block">

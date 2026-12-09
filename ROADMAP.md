@@ -60,7 +60,9 @@ Tareas de esta fase:
 
 ## 6. Fase 5 — Producto y cobro
 
-- [ ] Onboarding guiado: Cerebro → primera tarea.
+- [x] Onboarding guiado: plantillas de Cerebro por rubro (`templates.ts`, solo con Cerebro vacío, nunca pisa lo escrito) y lista "Primeros pasos" en el chat (Cerebro → primera tarea → primer flujo).
+- [x] Exportar y editar resultados: copiar, .md, Word, PDF (imprimir) y edición manual guardada (en un flujo, los pasos siguientes usan la versión editada).
+- [x] Biblioteca (`/p/<id>/biblioteca`): todo lo generado, con búsqueda, filtro por agente, favoritos (migración 0008).
 - [ ] Planes y pagos (decisión pendiente: moneda, mensual/anual, niveles, pasarela). Hecho: límite por costo real de la API (`pricing.ts` + `plans.ts` budgetUsd). Falta fijar precios y pasarela.
 - [x] Página "Mi plan" (/plan) con consumo del mes y aviso al llegar al límite.
 
@@ -70,6 +72,7 @@ Requieren APIs externas, permisos de usuario y más costo operativo:
 - Estudio creativo (imágenes, carruseles, video).
 - Reportes de redes (Instagram, YouTube, LinkedIn).
 - Integraciones con acciones (Gmail, Calendar, Slack, etc.) con aprobación del usuario.
+- **Integraciones por MCP** (objetivo: hacer todo sin salir de la app, p. ej. publicar en Instagram o generar video/imágenes). La API de Claude tiene conector MCP (`mcp_servers` + `mcp_toolset`, beta `mcp-client-2025-11-20`) hacia servidores MCP remotos por HTTP. A resolver antes: (1) conexión por usuario con OAuth y guardado seguro de tokens por proyecto; (2) pantalla "Conexiones" y aprobación explícita antes de cada acción que publique o gaste dinero; (3) verificar qué servidores MCP existen y sus permisos (Instagram pasa por la API de Meta, que exige revisión de la app; Higgsfield y similares: confirmar que ofrecen MCP remoto); (4) costo: cada herramienta suma tokens y, a veces, créditos del servicio, que deben entrar en los topes de plan.
 
 ## 8. Principios
 
