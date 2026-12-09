@@ -20,7 +20,10 @@ export default async function ChatPage({ params, searchParams }: {
   const { data: convs } = await db.from("conversations").select("id, agent, title")
     .eq("project_id", projectId).order("created_at", { ascending: false }).limit(50);
   const { data: brain } = await db.from("brain_profile").select("offer, audience, brand_voice, competitors, goals").eq("project_id", projectId).maybeSingle();
-  const gaps = ["offer", "audience", "brand_voice", "competitors", "goals"].filter((k) => !(brain as Record<string, string | null> | null)?.[k]?.trim()).length;
+  const gaps = ["offer", "audience", "brand_voice", "competitors", "goals"].filter((k) => {
+    const v = (brain as Record<string, string | null> | null)?.[k]?.trim();
+    return !v || /\[[^\]]+\]/.test(v); // vacío, o plantilla con [corchetes] sin reemplazar
+  }).length;
   const dayAgo = Date.now() - 24 * 3600 * 1000;
   const interviewedToday = (await db.from("conversations").select("id").eq("project_id", projectId).eq("agent", "lia")
     .gte("created_at", new Date(dayAgo).toISOString()).limit(1)).data?.length;
