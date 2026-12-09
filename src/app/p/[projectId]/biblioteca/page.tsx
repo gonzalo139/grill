@@ -6,6 +6,10 @@ import { TASKS, getTask } from "@/lib/tasks";
 import { ProjectNav } from "@/components/project-nav";
 import { Avatar } from "@/components/avatar";
 import { ResultCard } from "@/components/result-card";
+import { getProvider } from "@/lib/mcp/providers";
+
+// Los resultados del Estudio se guardan con task_id "mcp-<servicio>"
+const runName = (taskId: string) => getTask(taskId)?.name ?? (taskId.startsWith("mcp-") ? `Estudio · ${getProvider(taskId.slice(4))?.name ?? taskId.slice(4)}` : taskId);
 
 const LIMIT = 60;
 
@@ -75,14 +79,14 @@ export default async function Biblioteca({ params, searchParams }: {
                 <details className="card p-4">
                   <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
                     {a && <Avatar id={a.id} name={a.name} size={24} />}
-                    <span className="font-semibold">{t?.name ?? r.task_id}</span>
+                    <span className="font-semibold">{runName(r.task_id)}</span>
                     {r.favorite && <span aria-label="Favorito" className="text-amber-500">★</span>}
                     {r.workflow_run_id && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">Flujo</span>}
                     <span className="ml-auto text-xs text-stone-500">{new Date(r.created_at).toLocaleString("es-AR")}</span>
                     <span className="line-clamp-2 w-full text-sm text-stone-500">{r.output.replace(/[#*>`|_-]+/g, " ").replace(/\s+/g, " ").slice(0, 220)}</span>
                   </summary>
                   <div className="mt-4 border-t border-stone-100 pt-4">
-                    <ResultCard projectId={projectId} runId={r.id} text={r.output} title={t?.name ?? "resultado"}
+                    <ResultCard projectId={projectId} runId={r.id} text={r.output} title={runName(r.task_id)}
                       favorite={r.favorite} edited={!!r.edited_at} showFavorite />
                   </div>
                 </details>

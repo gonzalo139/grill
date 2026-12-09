@@ -50,6 +50,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       <header className="flex items-center justify-between">
         <span className="flex items-center gap-3"><Logo size={32} /><h1 className="h1">Tus proyectos</h1></span>
         <span className="flex gap-2">
+          <Link href="/conexiones" className="btn-secondary btn-sm">Conexiones</Link>
           <Link href="/plan" className="btn-secondary btn-sm">Mi plan</Link>
           <form action={signOut}><button className="btn-secondary btn-sm">Salir</button></form>
         </span>
