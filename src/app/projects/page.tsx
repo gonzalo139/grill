@@ -48,7 +48,28 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/login");
   const joined = await acceptInvites(db, user);
-  const { data: projects } = await db.from("projects").select("id, name, owner_id").order("created_at", { ascending: false });
+  const { data: raw } = await db.from("projects").select("id, name, owner_id, created_at");
+  // Última actividad de cada proyecto: lo más reciente entre chat, resultados, cola, imágenes y Panel
+  const last = new Map<string, number>();
+  const bump = (id: string | undefined, iso: string | null | undefined) => { const t = iso ? Date.parse(iso) : NaN; if (id && !Number.isNaN(t) && t > (last.get(id) ?? 0)) last.set(id, t); };
+  const [runs, msgs, items, imgs, snaps] = await Promise.all([
+    db.from("task_runs").select("project_id, created_at").order("created_at", { ascending: false }).limit(200),
+    db.from("messages").select("created_at, conversations!inner(project_id)").order("created_at", { ascending: false }).limit(200),
+    db.from("content_items").select("project_id, updated_at").order("updated_at", { ascending: false }).limit(100),
+    db.from("creatives").select("project_id, created_at").order("created_at", { ascending: false }).limit(100),
+    db.from("ad_snapshots").select("project_id, created_at").order("created_at", { ascending: false }).limit(100),
+  ]);
+  runs.data?.forEach((r) => bump(r.project_id, r.created_at));
+  msgs.data?.forEach((r) => bump((r.conversations as unknown as { project_id: string } | null)?.project_id, r.created_at));
+  items.data?.forEach((r) => bump(r.project_id, r.updated_at));
+  imgs.data?.forEach((r) => bump(r.project_id, r.created_at));
+  snaps.data?.forEach((r) => bump(r.project_id, r.created_at));
+  const when = (p: { id: string; created_at: string }) => last.get(p.id) ?? Date.parse(p.created_at);
+  const projects = [...(raw ?? [])].sort((a, b) => when(b) - when(a));
+  const ago = (t: number) => {
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? "hace instantes" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : m < 43200 ? `hace ${Math.round(m / 1440)} d` : new Date(t).toLocaleDateString("es-AR");
+  };
   return (
     <main className="page">
       <header className="flex items-center justify-between">
@@ -67,10 +88,11 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       </form>
       {!projects?.length && <p className="muted text-center">Todavía no tienes proyectos. Crea el primero para armar su Cerebro.</p>}
       <ul className="space-y-3">
-        {projects?.map((p) => (
+        {projects.map((p, idx) => (
           <li key={p.id} className="card space-y-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-lg font-semibold">{p.name}{p.owner_id !== user.id && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 align-middle text-xs font-medium text-sky-800">Compartido contigo</span>}</span>
+              <span><span className="block text-lg font-semibold">{p.name}{idx === 0 && projects.length > 1 && last.has(p.id) && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 align-middle text-xs font-medium text-green-800">Último activo</span>}{p.owner_id !== user.id && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 align-middle text-xs font-medium text-sky-800">Compartido contigo</span>}</span>
+                <span className="block text-xs text-stone-500">{last.has(p.id) ? `Última actividad ${ago(last.get(p.id)!)}` : "Sin actividad todavía"}</span></span>
               <span className="flex gap-2">
                 <Link href={`/p/${p.id}`} className="btn-primary btn-sm">Chat</Link>
                 <Link href={`/p/${p.id}/tareas`} className="btn-secondary btn-sm">Tareas</Link>
