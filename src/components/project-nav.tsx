@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/avatar";
 import { supabaseServer } from "@/lib/supabase/server";
 import { monthUsage } from "@/lib/usage";
+import { AlertsNotice } from "@/components/alerts-notice";
 
 /** Aviso cuando el cupo mensual de IA está por agotarse (80 %) o agotado. No bloquea nada. */
 async function QuotaNotice() {
@@ -55,6 +56,7 @@ export async function ProjectNav({ projectId, name, active }: { projectId: strin
       </nav>
     </header>
     <QuotaNotice />
+    {(active === "chat" || active === "misiones") && <AlertsNotice projectId={projectId} />}
     </>
   );
 }
