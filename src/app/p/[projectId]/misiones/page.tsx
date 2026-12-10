@@ -15,6 +15,7 @@ const MSG: Record<string, string> = {
   dueno: "Solo quien creó el proyecto puede programar misiones.",
   config: "La programación automática todavía no está habilitada en este servidor.",
   plan: "Las misiones programadas están disponibles en los planes pagos.",
+  diaria: "Esa misión no se puede programar todos los días.",
 };
 const STATUS: Record<string, { t: string; c: string }> = {
   running: { t: "En marcha", c: "bg-amber-100 text-amber-800" }, done: { t: "Terminada", c: "bg-green-100 text-green-800" }, error: { t: "Con error", c: "bg-red-100 text-red-800" },
@@ -30,7 +31,7 @@ export default async function Misiones({ params, searchParams }: { params: Promi
   const isOwner = project.owner_id === user!.id;
   const [{ data: runs }, { data: schedules }] = await Promise.all([
     db.from("mission_runs").select("id, template, source, status, drafts, cost_usd, created_at, error").eq("project_id", projectId).order("created_at", { ascending: false }).limit(15),
-    db.from("mission_schedules").select("template, weekday, last_run_at").eq("project_id", projectId),
+    db.from("mission_schedules").select("template, weekday, frequency, last_run_at").eq("project_id", projectId),
   ]);
   const busy = !!runs?.some((r) => r.status === "running" && Date.now() - Date.parse(r.created_at) < 8 * 60_000);
   const canSchedule = adminConfigured();
@@ -66,13 +67,13 @@ export default async function Misiones({ params, searchParams }: { params: Promi
                       <input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="template" value={m.id} />
                       {sch ? (
                         <>
-                          <span>Se ejecuta solo los <strong>{DAYS[sch.weekday].toLowerCase()}s</strong>{sch.last_run_at && <> · última vez {new Date(sch.last_run_at).toLocaleDateString("es-AR")}</>}</span>
+                          <span>Se ejecuta solo <strong>{sch.frequency === "daily" ? "todos los días" : `los ${DAYS[sch.weekday].toLowerCase()}s`}</strong>{sch.last_run_at && <> · última vez {new Date(sch.last_run_at).toLocaleDateString("es-AR")}</>}</span>
                           {isOwner && <button name="on" value="0" className="btn-secondary btn-sm">Dejar de programar</button>}
                         </>
                       ) : isOwner ? (
                         <>
-                          <label className="flex items-center gap-1"><span className="text-stone-500">Programar cada</span>
-                            <select name="weekday" defaultValue="1" className="input !w-auto !py-1">{DAYS.map((d, i) => <option key={d} value={i}>{d.toLowerCase()}</option>)}</select></label>
+                          <label className="flex items-center gap-1"><span className="text-stone-500">Programar</span>
+                            <select name="weekday" defaultValue={m.daily ? "daily" : "1"} className="input !w-auto !py-1">{m.daily && <option value="daily">todos los días</option>}{DAYS.map((d, i) => <option key={d} value={i}>cada {d.toLowerCase()}</option>)}</select></label>
                           <button name="on" value="1" className="btn-secondary btn-sm" disabled={!canSchedule}>Programar</button>
                         </>
                       ) : <span className="text-stone-500">Sin programar</span>}

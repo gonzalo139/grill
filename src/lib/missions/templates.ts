@@ -9,6 +9,8 @@ export type MissionDef = {
   drafts?: "member" | "lead";
   capUsd: number;                     // tope de costo real de la misión
   schedulable: boolean;
+  /** Puede programarse todos los días (solo las baratas). */
+  daily?: boolean;
 };
 
 const DATA = "Usa SOLO las cifras y datos del contexto; si faltan datos (por ejemplo, no hay cuentas publicitarias conectadas), dilo y no inventes. Máximo 300 palabras.";
@@ -37,7 +39,7 @@ export const MISSIONS: MissionDef[] = [
       { agent: "luna", job: `Escribe 3 variantes nuevas de anuncio (titular, texto y llamado a la acción) para la campaña que peor rinde según los datos, alineadas con la voz de marca. No inventes ofertas ni cifras. ${DATA}` },
     ],
     synth: `Escribe el INFORME DE ANUNCIOS: 1) Resumen de resultados con cifras y moneda. 2) Qué está funcionando. 3) Qué no, y por qué crees que pasa (señala si es suposición). 4) Qué haría esta semana (3 acciones, con las hipótesis de Rafa y las variantes de Vera incluidas). 5) Qué datos faltan para decidir mejor. Los cambios los hace la persona en la plataforma.`,
-    capUsd: 0.7, schedulable: true,
+    capUsd: 0.7, schedulable: true, daily: true,
   },
   {
     id: "contenido",
