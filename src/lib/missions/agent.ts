@@ -40,7 +40,7 @@ export async function call(m: Meter, chat: Chat, r: ChatReq): Promise<ChatRes | 
   return res;
 }
 
-const CONSULT_TOOL = (selfId: string) => ({
+export const CONSULT_TOOL = (selfId: string) => ({
   name: "consultar_agente",
   description: "Consulta a otro especialista del equipo cuando necesites su criterio. Recibes su respuesta. Úsalo solo si realmente aporta; máximo 2 veces.",
   input_schema: {

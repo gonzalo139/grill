@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getAgent, DEFAULT_MODEL, AGENTS } from "@/lib/agents";
+import { getAgent, DEFAULT_MODEL, CHEAP_MODEL, AGENTS } from "@/lib/agents";
 import { TASKS } from "@/lib/tasks";
 import { brainContext } from "@/lib/brain";
 import { recentWorkContext } from "@/lib/missions/recent";
+import { CONSULT_TOOL } from "@/lib/missions/agent";
 import { addUsage, emptyUsage, overTokenLimit, recordUsage } from "@/lib/usage";
 
 export const maxDuration = 60;
@@ -65,11 +66,11 @@ export async function POST(req: Request) {
   await db.from("messages").insert({ conversation_id: conversationId, role: "user", content: message });
 
   const team = agent.id === "brio"
-    ? `\n\nEQUIPO DISPONIBLE (deriva al especialista cuando la consulta sea de su área, indicando su nombre; la persona lo elige en el selector del chat):\n${AGENTS.filter((a) => a.id !== "brio" && a.id !== "lia").map((a) => `- ${a.name}: ${a.role}`).join("\n")}\n\nTAREAS INTELIGENTES (sugiere la más útil; están en la sección Tareas):\n${TASKS.map((t) => `- ${t.name} (con ${AGENTS.find((a) => a.id === t.agent)?.name})`).join("\n")}`
+    ? `\n\nEQUIPO DISPONIBLE (cuando la consulta sea de su área, consúltalo tú con la herramienta consultar_agente y responde integrando su criterio; no mandes a la persona a hablar con otro agente. Para temas simples o generales responde directamente, sin consultar):\n${AGENTS.filter((a) => a.id !== "brio" && a.id !== "lia").map((a) => `- ${a.name}: ${a.role}`).join("\n")}\n\nTAREAS INTELIGENTES (sugiere la más útil; están en la sección Tareas):\n${TASKS.map((t) => `- ${t.name} (con ${AGENTS.find((a) => a.id === t.agent)?.name})`).join("\n")}`
     : "";
   const recent = agent.id === "brio" ? await recentWorkContext(db, projectId) : "";
   const system = `${agent.system}\n\n${await brainContext(db, projectId)}${team}${recent}`;
-  const tools = agent.canSaveBrain ? [BRAIN_TOOL] : undefined;
+  const tools = agent.canSaveBrain ? [BRAIN_TOOL] : agent.id === "brio" ? [CONSULT_TOOL("brio") as unknown as Anthropic.Tool] : undefined;
   const msgs: Anthropic.MessageParam[] = [...(history ?? []), { role: "user", content: message }] as Anthropic.MessageParam[];
 
   const encoder = new TextEncoder();
@@ -77,6 +78,8 @@ export async function POST(req: Request) {
     async start(controller) {
       let text = "";
       const u = emptyUsage();
+      const uc = emptyUsage(); // consultas a especialistas (modelo barato)
+      let consults = 0;
       try {
         for (let turn = 0; turn < 4; turn++) {
           const stream = anthropic.messages.stream({
@@ -104,6 +107,26 @@ export async function POST(req: Request) {
           const results: Anthropic.ToolResultBlockParam[] = [];
           for (const block of final.content) {
             if (block.type !== "tool_use") continue;
+            if (block.name === "consultar_agente") {
+              const q = (block.input ?? {}) as { agente?: string; pregunta?: string };
+              const target = AGENTS.find((x) => x.name.toLowerCase() === String(q.agente ?? "").toLowerCase() && x.id !== "brio" && x.id !== "lia");
+              let ans = "No pude consultar a ese especialista.";
+              if (target && q.pregunta && consults < 3) {
+                consults++;
+                controller.enqueue(encoder.encode(`_Consultando a ${target.name}…_\n\n`)); // aviso de avance: no se guarda en el historial
+                try {
+                  const r = await anthropic.messages.create({
+                    model: CHEAP_MODEL, max_tokens: 900, output_config: { effort: "low" },
+                    system: `${target.system}\n\nUn colega (la estratega principal) te hace una consulta puntual. Responde en menos de 200 palabras, con criterio y sin rodeos.\n\n${await brainContext(db, projectId)}`,
+                    messages: [{ role: "user", content: String(q.pregunta) }],
+                  } as unknown as Anthropic.MessageCreateParamsNonStreaming);
+                  addUsage(uc, r.usage);
+                  ans = r.content.flatMap((c) => (c.type === "text" ? [c.text] : [])).join("\n").trim() || ans;
+                } catch { /* sigue con el mensaje por defecto */ }
+              }
+              results.push({ type: "tool_result", tool_use_id: block.id, content: ans });
+              continue;
+            }
             const input = BrainInput.safeParse(block.input);
             let out = "Datos inválidos";
             if (input.success) {
@@ -117,6 +140,7 @@ export async function POST(req: Request) {
         }
         await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: text });
         await recordUsage(db, { userId: user.id, projectId, model: agent.model ?? DEFAULT_MODEL, usage: u });
+        if (consults) await recordUsage(db, { userId: user.id, projectId, model: CHEAP_MODEL, usage: uc });
       } catch {
         controller.enqueue(encoder.encode("\n\n[Error al generar la respuesta]"));
       } finally { controller.close(); }
