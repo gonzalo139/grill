@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ConvPicker } from "./conv-picker";
+import { LinkSpinner } from "@/components/link-spinner";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AGENTS } from "@/lib/agents";
@@ -48,11 +49,11 @@ export default async function ChatPage({ params, searchParams }: {
       <ProjectNav projectId={projectId} name={project.name} active="chat" />
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-64 shrink-0 flex-col gap-1 overflow-y-auto border-r border-stone-200 bg-white p-3 md:flex">
-          <Link href={`/p/${projectId}`} className="btn-primary mb-2">+ Nueva conversación</Link>
+          <Link href={`/p/${projectId}`} className="btn-primary mb-2">+ Nueva conversación<LinkSpinner /></Link>
           {convs?.map((cv) => (
             <Link key={cv.id} href={`/p/${projectId}?c=${cv.id}`}
               className={`rounded-lg px-3 py-2 text-sm transition-colors ${cv.id === current?.id ? "bg-brand-50 text-brand-900" : "hover:bg-stone-100"}`}>
-              <span className="block truncate">{cv.title || "Conversación"}</span>
+              <span className="flex items-center"><span className="block min-w-0 flex-1 truncate">{cv.title || "Conversación"}</span><LinkSpinner /></span>
               <span className="text-xs text-stone-500">{AGENTS.find((a) => a.id === cv.agent)?.name ?? "Brío"}</span>
             </Link>
           ))}
