@@ -59,7 +59,7 @@ export default async function ChatPage({ params, searchParams }: {
           ))}
           {!convs?.length && <p className="muted px-1">Todavía no hay conversaciones.</p>}
         </aside>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="chat-area flex min-h-0 min-w-0 flex-1 flex-col">
           <ConvPicker projectId={projectId} currentId={current?.id} currentTitle={current?.title ?? undefined}
             convs={(convs ?? []).map((cv) => ({ id: cv.id, title: cv.title, agent: cv.agent, agentName: AGENTS.find((x) => x.id === cv.agent)?.name ?? "Brío" }))} />
           {showOnboarding && <Onboarding projectId={projectId} brainFilled={5 - gaps} hasRun={hasRun} hasFlow={hasFlow} />}
